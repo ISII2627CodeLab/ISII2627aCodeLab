@@ -1,0 +1,167 @@
+@page "/compramodelos3d/createcompramodelo3d"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@inject IAppForSEIIAPIClient apiservice
+@inject CompraModelo3DStateContainer compraState
+@inject NavigationManager navigation
+
+@attribute [Authorize]
+
+<PageTitle>Comprar modelos 3D</PageTitle>
+
+<h3>Comprar modelos 3D</h3>
+
+<EditForm Model="compra" OnValidSubmit="ConfirmarYPagar">
+    @* FA 7.1:comprueba los campos obligatorios ([Required]) del DTO *@
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    @* Paso 5:datos que pide al cliente *@
+    <div class="row g-2">
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="compra.NombreCliente" class="form-control" id="NombreCliente" />
+                <label for="NombreCliente">Nombre</label>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="compra.ApellidosCliente" class="form-control" id="ApellidosCliente" />
+                <label for="ApellidosCliente">Apellidos</label>
+            </div>
+        </div>
+    </div>
+    <div class="row g-2">
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="compra.DireccionFacturacion" class="form-control" id="DireccionFacturacion" />
+                <label for="DireccionFacturacion">Dirección de facturación</label>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputSelect class="form-select" @bind-Value="compra.MetodoPago" id="MetodoPago">
+                    <option value="@MetodoPago.TarjetaCredito">Tarjeta de crédito</option>
+                    <option value="@MetodoPago.Paypal">PayPal</option>
+                </InputSelect>
+                <label for="MetodoPago">Método de pago</label>
+            </div>
+        </div>
+    </div>
+    <div class="form-floating mb-3">
+        <InputText @bind-Value="compra.Descripcion" class="form-control" id="Descripcion" />
+        <label for="Descripcion">Descripción (opcional)</label>
+    </div>
+
+    @* Paso 5: lista de modelos seleccionados *@
+    <h4>Modelos 3D seleccionados</h4>
+    <table class="table table-hover" id="TablaModelosSeleccionados">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th>Licencia</th>
+                <th>Formato</th>
+                <th>Precio</th>
+                <th>Licencias</th>
+                <th>Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var linea in compra.LineasCompra)
+            {
+                <tr id="LineaCompra_@linea.Modelo3DId">
+                    <td>@linea.NombreModelo</td>
+                    <td>@linea.Categoria</td>
+                    <td>
+                        Caduca el @linea.FechaExpiracionLicencia.DateTime.ToShortDateString()
+                        @* FA 7.4:aviso si la licencia caduca en el próximo mes *@
+                        @if (linea.FechaExpiracionLicencia.DateTime < DateTime.Today.AddMonths(1))
+                        {
+                            <div class="alert alert-warning" id="avisoLicencia_@linea.Modelo3DId">
+                                ¡Atención! Esta licencia caduca en menos de un mes.
+                            </div>
+                        }
+                    </td>
+                    <td>@linea.Formato</td>
+                    <td>@linea.PrecioUnidad €</td>
+                    <td>
+                        @* FA 7.3: cambiar la cantidad de licencias *@
+                        <InputNumber @bind-Value="linea.CantidadLicencias" class="form-control" min="1" id="@($"cantidadLicencias_{linea.Modelo3DId}")" />
+                    </td>
+                    <td>@(linea.PrecioUnidad * linea.CantidadLicencias) €</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="6" class="text-end">Precio total</th>
+                <td id="PrecioTotal">@compraState.PrecioTotal €</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    @if (error != "")
+    {
+        <div class="alert alert-danger" id="errorCompra">@error</div>
+    }
+
+    <div class="d-flex justify-content-between">
+        @* FA 7.2:volver a elegir modelos sin perder datos *@
+        <button class="btn btn-outline-primary" type="button" @onclick="ModificarModelos" id="ModificarModelos">Modificar modelos 3D</button>
+        @* Paso 6 *@
+        <button class="btn btn-primary" type="submit" id="ConfirmarYPagar" disabled="@ConfirmarButtonDisabled">Confirmar y pagar</button>
+    </div>
+</EditForm>
+
+@code {
+    private CompraModelo3DCreateDTO compra => compraState.Compra;
+    private bool ConfirmarButtonDisabled { get { return compra.LineasCompra.Count == 0; } }
+    private string error = "";
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? authenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        //el correo del cliente se coge del usuario que ha iniciado sesión
+        if (authenticationState is not null)
+        {
+            var authState = await authenticationState;
+            var user = authState?.User;
+
+            if (user is not null)
+            {
+                if (user.Identity is not null && user.Identity.IsAuthenticated)
+                {
+                    compra.CorreoElectronico = user.Identity.Name;
+                }
+            }
+        }
+    }
+
+    private void ModificarModelos()
+    {
+        navigation.NavigateTo("/compramodelos3d/listmodelos3dparacomprar");
+    }
+
+    private async Task ConfirmarYPagar()
+    {
+        try
+        {
+            var compraCreada = await apiservice.CreateCompraModelo3DAsync(compra);
+            compraState.CompraProcessed();
+            //mostrar la compra
+            navigation.NavigateTo($"/compramodelos3d/detailcompramodelo3d?CompraId={compraCreada.Id}");
+        }
+        catch (ApiException<string> ex)
+        {
+            //la API devuelve 400 con mensaje
+            error = ex.Result;
+        }
+        catch (ApiException)
+        {
+            error = "Error al procesar la compra, inténtalo de nuevo más tarde.";
+        }
+    }
+}
