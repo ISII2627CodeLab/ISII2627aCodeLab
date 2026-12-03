@@ -1,0 +1,204 @@
+@page "/encargos/createencargo"
+@using AppForSEII.Web.API
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authorization
+@using AppForSEII.Web
+@using AppForSEII.Web.Components
+
+@inject IAppForSEIIAPIClient apiservice
+@inject EncargoStateContainer encargoState
+@inject NavigationManager Navigation
+
+@attribute [Authorize]
+
+<h3>Nuevo encargo</h3>
+
+<EditForm Model="encargo" OnValidSubmit="OpenDialog">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="row alert alert-danger" id="ValidationError" />
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="row alert alert-danger" role="alert" id="MessageError">
+            @message
+        </div>
+    }
+
+    <div class="row g-2">
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="encargo.NombreCliente" class="form-control" id="NombreCliente" />
+                <label for="NombreCliente">Nombre</label>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="encargo.ApellidosCliente" class="form-control" id="ApellidosCliente" />
+                <label for="ApellidosCliente">Apellidos</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-2">
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="encargo.DireccionEnvio" class="form-control" id="DireccionEnvio" />
+                <label for="DireccionEnvio">Dirección de envío</label>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="encargo.NumeroTelefono" class="form-control" id="NumeroTelefono" />
+                <label for="NumeroTelefono">Teléfono</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-2">
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputSelect TValue="MetodoPago?"
+                             class="form-select"
+                             @bind-Value="metodoPagoSeleccionado"
+                             @bind-Value:after="ClearMetodoPagoError"
+                             id="PaymentMethod">
+                    <option value="">-- Selecciona un método de pago --</option>
+                    <option value="@MetodoPago.Bizum">Bizum</option>
+                    <option value="@MetodoPago.TarjetaCredito">Tarjeta de crédito</option>
+                    <option value="@MetodoPago.Paypal">PayPal</option>
+                </InputSelect>
+                <label for="PaymentMethod">Método de pago</label>
+                @if (!string.IsNullOrWhiteSpace(metodoPagoError))
+                {
+                    <span class="text-danger" id="PaymentMethodValidation">@metodoPagoError</span>
+                }
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputTextArea @bind-Value="encargo.Descripcion"
+                               class="form-control"
+                               id="Descripcion"
+                               rows="3"
+                               style="height: 100px" />
+                <label for="Descripcion">Descripción del encargo (opcional)</label>
+            </div>
+        </div>
+    </div>
+
+    <h4>Líneas del encargo</h4>
+    <div class="table-responsive">
+        <table class="table table-condensed table-hover" id="TableOfLineasEncargo">
+            <thead>
+                <tr>
+                    <th>Pieza</th>
+                    <th>Categoría</th>
+                    <th>Material</th>
+                    <th>Peso (g)</th>
+                    <th>Cantidad</th>
+                    <th>Precio por unidad</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in encargo.LineasEncargo)
+                {
+                    <tr id="LineaData_@item.Pieza3DId">
+                        <td>@item.NombrePieza</td>
+                        <td>@item.MaterialNombre</td>
+                        <td>@item.Cantidad</td>
+                        <td>@item.PrecioUnidad.ToString("F2") €</td>
+                        <td>@item.Subtotal.ToString("F2") €</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="4" class="text-end">Precio total</th>
+                    <td id="TotalPrice">@encargo.LineasEncargo.Sum(item => item.Subtotal).ToString("F2") €</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="row g-2">
+        <div class="col-md">
+            <button class="btn btn-outline-primary w-100"
+                    type="button"
+                    @onclick="ModifyEncargoItems"
+                    id="ModifyPiezas">
+                Modificar piezas
+            </button>
+        </div>
+        <div class="col-md">
+            <button class="btn btn-primary w-100"
+                type="submit"
+                id="Submit"
+                disabled="@(!encargo.LineasEncargo.Any())">
+            Confirmar y pagar
+</button>
+        </div>
+    </div>
+</EditForm>
+
+@if (DialogIsOpen)
+{
+    <Dialog Caption="Confirmar encargo"
+            Message="¿Deseas proceder a registrar el encargo seleccionado?"
+            OnClose="@OnDialogClose"
+            Type="Dialog.Category.SaveNot">
+    </Dialog>
+}
+
+@code {
+    private EncargoCreateDTO encargo => encargoState.Encargo;
+
+    private bool DialogIsOpen;
+    private MetodoPago? metodoPagoSeleccionado;
+    private string metodoPagoError = string.Empty;
+    private string message = string.Empty;
+
+    private void ClearMetodoPagoError()
+    {
+        metodoPagoError = string.Empty;
+    }
+
+    private Task OpenDialog()
+    {
+        if (!metodoPagoSeleccionado.HasValue)
+        {
+            metodoPagoError = "El método de pago es obligatorio.";
+            return Task.CompletedTask;}
+
+        encargo.MetodoPago = metodoPagoSeleccionado.Value;
+        metodoPagoError = string.Empty;
+        DialogIsOpen = true;
+        return Task.CompletedTask;
+    }
+
+    private void ModifyEncargoItems()
+    {
+        Navigation.NavigateTo("/encargos/listpiezas3dparaencargar");
+    }
+
+    private async Task OnDialogClose(bool isOk)
+    {
+        DialogIsOpen = false;
+
+        if (!isOk || encargo.LineasEncargo == null || encargo.LineasEncargo.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var creado = await apiservice.CreateEncargoAsync(encargo);
+            encargoState.ClearEncargo();
+            Navigation.NavigateTo($"/encargos/detailencargo?EncargoID={creado.Id}");
+        }
+        catch (ApiException)
+        {
+            message = "Error al procesar la solicitud, ¡por favor inténtalo de nuevo!";
+        }
+    }
+}
