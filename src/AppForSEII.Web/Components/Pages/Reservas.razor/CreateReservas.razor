@@ -1,0 +1,153 @@
+@page "/reservas/createreservas"
+@using Microsoft.AspNetCore.Authorization
+@using AppForSEII.Web.API
+@inject IAppForSEIIAPIClient apiclient
+@inject ReservaStateContainer reservaState
+@inject NavigationManager NavigationManager
+@attribute [Authorize]
+
+<PageTitle>Crear Reserva</PageTitle>
+
+<h3>Crear Reserva de Impresoras 3D</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+}
+
+@if (reservaState.Reserva.LineasReserva == null || !reservaState.Reserva.LineasReserva.Any())
+{
+    <div class="alert alert-warning">
+        No hay impresoras seleccionadas en la reserva.
+    </div>
+    <button class="btn btn-secondary" @onclick="VolverASeleccion">
+        Volver a seleccionar impresoras
+    </button>
+}
+else
+{
+    <EditForm Model="@reservaState.Reserva" OnValidSubmit="ConfirmarReserva">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Nombre</label>
+                <InputText class="form-control" @bind-Value="reservaState.Reserva.NombreCliente" />
+                <ValidationMessage For="@(() => reservaState.Reserva.NombreCliente)" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Apellidos</label>
+                <InputText class="form-control" @bind-Value="reservaState.Reserva.ApellidosCliente" />
+                <ValidationMessage For="@(() => reservaState.Reserva.ApellidosCliente)" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Dirección de facturación</label>
+                <InputText class="form-control" @bind-Value="reservaState.Reserva.DireccionFacturacion" />
+                <ValidationMessage For="@(() => reservaState.Reserva.DireccionFacturacion)" />
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <label class="form-label">Método de pago</label>
+                <InputSelect class="form-select" @bind-Value="reservaState.Reserva.MetodoPago">
+                    @foreach (var metodo in Enum.GetValues<MetodoPago>())
+                    {
+                        <option value="@metodo">@metodo</option>
+                    }
+                </InputSelect>
+            </div>
+        </div>
+
+        <h5>Impresoras seleccionadas</h5>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Impresora</th>
+                    <th>Modelo</th>
+                    <th>Tiempo</th>
+                    <th>Precio Reserva</th>
+                    <th>Subtotal</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var linea in reservaState.Reserva.LineasReserva)
+                {
+                    <tr>
+                        <td>@linea.NombreImpresora</td>
+                        <td>@linea.Modelo</td>
+                        <td>@linea.TiempoReserva</td>
+                        <td>@linea.PrecioReserva.ToString("C")</td>
+                        <td>@linea.PrecioSubtotal.ToString("C")</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    @onclick="@(() => QuitarLinea(linea))">
+                                Quitar
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+            <h5>Total: @reservaState.PrecioTotal.ToString("C")</h5>
+            <div>
+                <button type="button" class="btn btn-outline-secondary me-2" @onclick="VolverASeleccion">
+                    Seguir añadiendo
+                </button>
+                <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                    @(isSubmitting ? "Reservando..." : "Confirmar Reserva")
+                </button>
+            </div>
+        </div>
+    </EditForm>
+}
+
+@code {
+    private string? errorMessage;
+    private bool isSubmitting;
+
+    private void QuitarLinea(LineaReservaDTO linea)
+    {
+        reservaState.RemoveLineaReserva(linea);
+    }
+
+    private void VolverASeleccion()
+    {
+        NavigationManager.NavigateTo("/reservas/selectimpresorasforreserva");
+    }
+
+    private async Task ConfirmarReserva()
+    {
+        errorMessage = null;
+        isSubmitting = true;
+
+        try
+        {
+            // Ajusta el nombre del método si en AppForSEIIAPIClient se llama distinto (p.ej. CreateReservaAsync)
+            var creada = await apiclient.CreateReservaAsync(reservaState.Reserva);
+
+            reservaState.ResetReserva();
+            NavigationManager.NavigateTo($"/reservas/detallesreserva/{creada.Id}");
+        }
+        catch (ApiException ex)
+        {
+            errorMessage = !string.IsNullOrWhiteSpace(ex.Response)
+                ? ex.Response
+                : $"Error al crear la reserva ({ex.StatusCode}).";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error inesperado: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}
