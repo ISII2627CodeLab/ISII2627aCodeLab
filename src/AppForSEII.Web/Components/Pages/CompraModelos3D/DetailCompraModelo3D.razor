@@ -1,0 +1,86 @@
+@page "/compramodelos3d/detailcompramodelo3d"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@inject IAppForSEIIAPIClient apiservice
+
+@attribute [Authorize]
+
+<PageTitle>Detalle de la compra</PageTitle>
+
+<h3>Detalle de la compra de modelos 3D</h3>
+
+@if (compra == null)
+{
+    <p>@error</p>
+}
+else
+{
+    <table class="table table-borderless table-sm">
+        <tr>
+            <th>Nombre y apellidos</th>
+            <td id="NombreApellidos">@compra.NombreCliente @compra.ApellidosCliente</td>
+        </tr>
+        <tr>
+            <th>Correo electrónico</th>
+            <td id="CorreoElectronico">@compra.CorreoElectronico</td>
+        </tr>
+        <tr>
+            <th>Fecha de compra</th>
+            <td id="FechaCompra">@compra.FechaCompra.DateTime.ToString("dd/MM/yyyy HH:mm:ss")</td>
+        </tr>
+        <tr>
+            <th>Descripción</th>
+            <td id="Descripcion">@compra.Descripcion</td>
+        </tr>
+    </table>
+
+    <h4>Modelos 3D comprados</h4>
+
+    <table class="table" id="ModelosComprados">
+        <thead>
+            <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Formato</th>
+                <th scope="col">Precio</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (LineaCompraModelo3DDetailDTO linea in compra.LineasCompra)
+            {
+                <tr id="LineaCompra_@linea.Modelo3DId">
+                    <td>@linea.NombreModelo</td>
+                    <td>@linea.Categoria</td>
+                    <td>@linea.Formato</td>
+                    <td>@linea.PrecioUnidad €</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="3" class="text-end">Precio total</th>
+                <td id="PrecioTotal">@compra.PrecioTotal €</td>
+            </tr>
+        </tfoot>
+    </table>
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    public int CompraId { get; set; }
+    private CompraModelo3DDetailDTO? compra;
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            compra = await apiservice.GetCompraModelo3DAsync(CompraId);
+        }
+        catch (ApiException)
+        {
+            compra = null;
+            error = $"Error! No existe una compra con id={CompraId}";
+        }
+    }
+}
