@@ -27,7 +27,7 @@
         </select>
     </div>
     <div class="col-md-4 d-flex align-items-end">
-        <button class="btn btn-primary w-100" @onclick="SearchPiezas">Buscar piezas</button>
+        <button class="btn btn-primary w-100" id="SearchPiezas" @onclick="SearchPiezas">Buscar piezas</button>
     </div>
 </div>
 
@@ -44,7 +44,7 @@
         }
         else if (!piezas.Any())
         {
-            <p>No se encontraron piezas disponibles con esos criterios.</p>
+            <p id="NoPiezasEncontradas">No se encontraron piezas disponibles con esos criterios.</p>
         }
         else
         {
@@ -53,8 +53,9 @@
                     <tr>
                         <th>Nombre</th>
                         <th>Categoría</th>
-                        <th>Peso (g)</th>
                         <th>Cantidad</th>
+                        <th>Material por defecto</th>
+                        <th>Peso (g)</th>
                         <th>Acción</th>
                     </tr>
                 </thead>
@@ -64,10 +65,11 @@
                         <tr>
                             <td>@pieza.Nombre</td>
                             <td>@pieza.Categoria</td>
-                            <td>@pieza.PesoGramos</td>
                             <td>@pieza.Cantidad</td>
+                            <td>@pieza.MaterialNombre</td>
+                            <td>@pieza.PesoGramos</td>
                             <td>
-                                <button class="btn btn-success btn-sm" @onclick="() => AñadirPieza(pieza)">
+                                <button class="btn btn-success btn-sm" id="AddPieza_@pieza.Id" @onclick="() => AñadirPieza(pieza)">
                                     Añadir
                                 </button>
                             </td>
@@ -94,12 +96,12 @@
                     <ul class="list-group mb-3">
                         @foreach (var linea in encargoState.Encargo.LineasEncargo)
                         {
-                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <li class="list-group-item d-flex justify-content-between align-items-center" id="CartPieza_@linea.Pieza3DId">
                                 <div>
                                     <strong>@linea.NombrePieza</strong><br />
                                     <small>Cant: @linea.Cantidad</small>
                                 </div>
-                                <button class="btn btn-danger btn-sm" @onclick="() => EliminarLinea(linea)">X</button>
+                                <button class="btn btn-danger btn-sm" id="RemovePieza_@linea.Pieza3DId" @onclick="() => EliminarLinea(linea)">X</button>
                             </li>
                         }
                     </ul>
@@ -111,7 +113,7 @@
 
 @* 4. Actions *@
 <div class="mt-4">
-    <button class="btn btn-primary btn-lg" @onclick="FinalizarEncargo" disabled="@(!encargoState.Encargo.LineasEncargo.Any())">
+    <button class="btn btn-primary btn-lg" id="FinalizarEncargo" @onclick="FinalizarEncargo" disabled="@(!encargoState.Encargo.LineasEncargo.Any())">
         Finalizar encargo
     </button>
 </div>
@@ -130,7 +132,7 @@
     {
         try
         {
-            piezas = await apiservice.GetPiezas3DAsync(nombreFiltro, categoriaFiltro);
+            piezas = await apiservice.GetPiezas3DAsync(nombreFiltro ?? string.Empty, categoriaFiltro);
         }
         catch (ApiException)
         {

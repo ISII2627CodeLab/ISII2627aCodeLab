@@ -9,14 +9,27 @@ namespace AppForSEII.Web
             LineasEncargo = new List<LineaEncargoDTO>()
         };
 
+        public MetodoPago? MetodoPagoSeleccionado { get; set; }
+
+        private readonly Dictionary<int, Pieza3DSelectDTO> _piezasSeleccionadas = new();
+
+        public Pieza3DSelectDTO? ObtenerPieza(int piezaId)
+        {
+            return _piezasSeleccionadas.TryGetValue(piezaId, out var pieza) ? pieza : null;
+        }
+
         public void AddPiezaToEncargo(Pieza3DSelectDTO pieza)
         {
-            //añade sin duplicar usando i d de pieza
-            if (!Encargo.LineasEncargo.Any(li => li.Pieza3DId == pieza.Id)){
+            if (!Encargo.LineasEncargo.Any(li => li.Pieza3DId == pieza.Id))
+            {
+                _piezasSeleccionadas[pieza.Id] = pieza;
+
                 Encargo.LineasEncargo.Add(new LineaEncargoDTO()
                 {
                     Pieza3DId = pieza.Id,
                     NombrePieza = pieza.Nombre,
+                    MaterialNombre = pieza.MaterialNombre,
+                    MaterialId = pieza.MaterialId,
                     Cantidad = 1
                 });
                 ComputeTotals();
@@ -26,21 +39,26 @@ namespace AppForSEII.Web
         public void RemovePiezaFromEncargo(LineaEncargoDTO linea)
         {
             Encargo.LineasEncargo.Remove(linea);
+            _piezasSeleccionadas.Remove(linea.Pieza3DId);
             ComputeTotals();
         }
 
         private void ComputeTotals()
         {
-            //subtotal de cada linea
             foreach (var linea in Encargo.LineasEncargo)
             {
                 linea.Subtotal = linea.Cantidad * linea.PrecioUnidad;
             }
         }
+
         public void ClearEncargo()
         {
-            Encargo.LineasEncargo.Clear();
-            ComputeTotals();
+            Encargo = new EncargoCreateDTO()
+            {
+                LineasEncargo = new List<LineaEncargoDTO>()
+            };
+            MetodoPagoSeleccionado = null;
+            _piezasSeleccionadas.Clear();
         }
     }
 }
