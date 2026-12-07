@@ -9,7 +9,7 @@ using AppForSEII.API.Controllers;
 using AppForSEII.API.Models;
 using AppForSEII.API.DTOs.AccesorioDTO;
 
-namespace AppForSEII.UT.AccesorioController_test;
+namespace AppForSEII.UT.CompraAccesoriosControllerTest;
 
 public class GetCompraAccesoriosTest : AppForSEII4SqliteUT
 {
@@ -22,7 +22,7 @@ public class GetCompraAccesoriosTest : AppForSEII4SqliteUT
         _cliente = new Cliente("c1", "Juan", "Pérez", "juan@uclm.es", "Calle Mayor 1");
         _accesorio = new Accesorio("Base Vidrio", CategoriaAccesorio.BASES_IMPRESION, "Universal", 5, 20.0m);
         var fecha = new DateTime(2026, 5, 10);
-        
+
         _compra = new CompraAccesorios(fecha, "Juan", "Pérez", "Calle Mayor 1", "600123456", 20.0m, MetodoPago.Bizum, _cliente);
         var linea = new LineaCompraAccesorio(1, 20.0m, 20.0m, _accesorio, _compra);
         _compra.LineasCompra.Add(linea);
@@ -30,8 +30,8 @@ public class GetCompraAccesoriosTest : AppForSEII4SqliteUT
         _context.Users.Add(_cliente);
         _context.Accesorios.Add(_accesorio);
         _context.ComprasAccesorios.Add(_compra);
-        
-        _context.SaveChanges(); 
+
+        _context.SaveChanges();
     }
 
     [Fact]
@@ -39,14 +39,14 @@ public class GetCompraAccesoriosTest : AppForSEII4SqliteUT
     public async Task GetCompraAccesorios_Success_test()
     {
         // Arrange
-        var mockLogger = new Mock<ILogger<AccesorioController>>();
-        var controller = new AccesorioController(_context, mockLogger.Object);
+        var mockLogger = new Mock<ILogger<CompraAccesoriosController>>();
+        var controller = new CompraAccesoriosController(_context, mockLogger.Object);
 
         var lineaGenerada = System.Linq.Enumerable.First(_compra.LineasCompra);
-        
+
         var lineasExpected = new List<LineaCompraAccesorioDTO>
         {
-            new LineaCompraAccesorioDTO(lineaGenerada.Id, 1, 20.0m, 20.0m, "Base Vidrio")
+            new LineaCompraAccesorioDTO(lineaGenerada.Id, 1, 20.0m, 20.0m, "Base Vidrio", _accesorio.Id)
         };
 
         var expectedDetail = new CompraAccesoriosDetailDTO(
@@ -54,7 +54,7 @@ public class GetCompraAccesoriosTest : AppForSEII4SqliteUT
         );
 
         // Act
-        var result = await controller.GetCompraAccesorios(_compra.Id); 
+        var result = await controller.GetCompraAccesorios(_compra.Id);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result);
@@ -67,8 +67,8 @@ public class GetCompraAccesoriosTest : AppForSEII4SqliteUT
     public async Task GetCompraAccesorios_NotFound_test()
     {
         // Arrange
-        var mockLogger = new Mock<ILogger<AccesorioController>>();
-        var controller = new AccesorioController(_context, mockLogger.Object);
+        var mockLogger = new Mock<ILogger<CompraAccesoriosController>>();
+        var controller = new CompraAccesoriosController(_context, mockLogger.Object);
 
         // Act
         var result = await controller.GetCompraAccesorios(999);

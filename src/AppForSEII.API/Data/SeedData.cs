@@ -71,6 +71,23 @@ namespace AppForSEII.API.Data;
             {
             logger.LogError(ex, "An error occurred seeding the Impresoras3D in the Database.");
             }
+            try
+            {
+                SeedAccesorios(dbContext);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "An error occurred seeding the Accesorios in the Database.");
+            }
+            try
+            {
+                var cliente = dbContext.Users.OfType<Cliente>().FirstOrDefault(u => u.UserName == "peter@uclm.es");
+                SeedCompraAccesorios(dbContext, cliente);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "An error occurred seeding a CompraAccesorios in the Database.");
+            }
         }
 
         public static void SeedRoles(RoleManager<IdentityRole> roleManager, List<string> roles)
@@ -288,6 +305,70 @@ namespace AppForSEII.API.Data;
 
             dbContext.SaveChanges();
   
+        }
+
+        public static void SeedAccesorios(ApplicationDbContext dbContext)
+        {
+            if (dbContext.Accesorios.FirstOrDefault(a => a.Nombre == "Boquilla Latón 0.4mm") == null)
+            {
+                dbContext.Accesorios.Add(new Accesorio("Boquilla Latón 0.4mm", CategoriaAccesorio.BOQUILLAS, "Ender 3 / Prusa MK3", 20, 5.99m));
+            }
+
+            if (dbContext.Accesorios.FirstOrDefault(a => a.Nombre == "Base Vidrio Templado") == null)
+            {
+                dbContext.Accesorios.Add(new Accesorio("Base Vidrio Templado", CategoriaAccesorio.BASES_IMPRESION, "Universal 220x220mm", 10, 20.00m));
+            }
+
+            if (dbContext.Accesorios.FirstOrDefault(a => a.Nombre == "Kit Limpieza Boquillas") == null)
+            {
+                dbContext.Accesorios.Add(new Accesorio("Kit Limpieza Boquillas", CategoriaAccesorio.KITS_LIMPIEZA, "Universal", 15, 12.50m));
+            }
+
+            if (dbContext.Accesorios.FirstOrDefault(a => a.Nombre == "Espátula Metálica") == null)
+            {
+                dbContext.Accesorios.Add(new Accesorio("Espátula Metálica", CategoriaAccesorio.HERRAMIENTAS, "Universal", 25, 7.50m));
+            }
+
+            if (dbContext.Accesorios.FirstOrDefault(a => a.Nombre == "Tubo PTFE Capricorn") == null)
+            {
+                dbContext.Accesorios.Add(new Accesorio("Tubo PTFE Capricorn", CategoriaAccesorio.REPUESTOS, "Bowden 1.75mm", 8, 14.99m));
+            }
+
+            dbContext.SaveChanges();
+        }
+
+        public static void SeedCompraAccesorios(ApplicationDbContext dbContext, Cliente? cliente)
+        {
+            if (!dbContext.ComprasAccesorios.Any())
+            {
+                var accesorio = dbContext.Accesorios.OrderBy(a => a.Id).FirstOrDefault();
+
+                if (accesorio == null) return;
+
+                var compra = new CompraAccesorios(
+                    DateTime.Now,
+                    cliente?.Name ?? "Peter",
+                    cliente?.Surname ?? "Jackson",
+                    cliente?.DireccionFacturacion ?? "Calle Dulcinea 2",
+                    "600123456",
+                    accesorio.Precio * 2,
+                    MetodoPago.TarjetaCredito,
+                    cliente
+                );
+
+                var linea = new LineaCompraAccesorio(
+                    2,
+                    accesorio.Precio,
+                    accesorio.Precio * 2,
+                    accesorio,
+                    compra
+                );
+
+                compra.LineasCompra.Add(linea);
+                dbContext.ComprasAccesorios.Add(compra);
+            }
+
+            dbContext.SaveChanges();
         }
     
 
