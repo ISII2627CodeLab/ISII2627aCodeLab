@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using AppForSEII.Web
 @using AppForSEII.Web.Components
+@using AppForSEII.Web.Components.Shared
 
 @inject IAppForSEIIAPIClient apiservice
 @inject EncargoStateContainer encargoState
@@ -59,7 +60,7 @@
             <div class="form-floating mb-3">
                 <InputSelect TValue="MetodoPago?"
                              class="form-select"
-                             @bind-Value="metodoPagoSeleccionado"
+                             @bind-Value="encargoState.MetodoPagoSeleccionado"
                              @bind-Value:after="ClearMetodoPagoError"
                              id="PaymentMethod">
                     <option value="">-- Selecciona un método de pago --</option>
@@ -103,9 +104,12 @@
             <tbody>
                 @foreach (var item in encargo.LineasEncargo)
                 {
+                    var pieza = encargoState.ObtenerPieza(item.Pieza3DId);
                     <tr id="LineaData_@item.Pieza3DId">
                         <td>@item.NombrePieza</td>
+                        <td>@pieza?.Categoria</td>
                         <td>@item.MaterialNombre</td>
+                        <td>@pieza?.PesoGramos</td>
                         <td>@item.Cantidad</td>
                         <td>@item.PrecioUnidad.ToString("F2") €</td>
                         <td>@item.Subtotal.ToString("F2") €</td>
@@ -114,7 +118,7 @@
             </tbody>
             <tfoot>
                 <tr>
-                    <th colspan="4" class="text-end">Precio total</th>
+                    <th colspan="6" class="text-end">Precio total</th>
                     <td id="TotalPrice">@encargo.LineasEncargo.Sum(item => item.Subtotal).ToString("F2") €</td>
                 </tr>
             </tfoot>
@@ -154,7 +158,6 @@
     private EncargoCreateDTO encargo => encargoState.Encargo;
 
     private bool DialogIsOpen;
-    private MetodoPago? metodoPagoSeleccionado;
     private string metodoPagoError = string.Empty;
     private string message = string.Empty;
 
@@ -163,14 +166,13 @@
         metodoPagoError = string.Empty;
     }
 
-    private Task OpenDialog()
-    {
-        if (!metodoPagoSeleccionado.HasValue)
+    private Task OpenDialog(){
+        if (!encargoState.MetodoPagoSeleccionado.HasValue)
         {
             metodoPagoError = "El método de pago es obligatorio.";
-            return Task.CompletedTask;}
-
-        encargo.MetodoPago = metodoPagoSeleccionado.Value;
+            return Task.CompletedTask;
+        }
+        encargo.MetodoPago = encargoState.MetodoPagoSeleccionado.Value;
         metodoPagoError = string.Empty;
         DialogIsOpen = true;
         return Task.CompletedTask;
