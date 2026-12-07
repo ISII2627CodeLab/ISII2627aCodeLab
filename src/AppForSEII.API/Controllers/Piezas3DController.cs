@@ -41,6 +41,7 @@ namespace AppForSEII.API.Controllers
                         p.PesoGramos, 
                         p.Cantidad, 
                         p.Categoria,
+                        p.PiezaMaterials.FirstOrDefault() != null ? p.PiezaMaterials.First().MaterialId : 0, //3-12-26 21:39
                         p.PiezaMaterials.FirstOrDefault() != null ? p.PiezaMaterials.First().Material.Nombre : "Sin material"
                     ))
                     .ToListAsync();
