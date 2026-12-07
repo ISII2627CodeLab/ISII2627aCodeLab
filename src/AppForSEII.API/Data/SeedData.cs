@@ -131,24 +131,51 @@ namespace AppForSEII.API.Data;
                 );
                 dbcontext.LicenciasModelo3D.Add(licencia);
             }
+
+            //licencia que caduca en menos de un mes (para el FA 7.4)
+            LicenciaModelo3D? licenciaTemporal = dbcontext.LicenciasModelo3D.FirstOrDefault(l => l.Nombre == "Licencia Temporal");
+            if (licenciaTemporal == null)
+            {
+                licenciaTemporal = new LicenciaModelo3D
+                (
+                    "Licencia Temporal",
+                    DateTime.Today.AddDays(15)
+                );
+                dbcontext.LicenciasModelo3D.Add(licenciaTemporal);
+            }
+            else
+            {
+                //cada vez que arranca la API se vuelve a poner a hoy + 15 días
+                licenciaTemporal.FechaExpiracion = DateTime.Today.AddDays(15);
+            }
             dbcontext.SaveChanges();
         }
         public static void SeedModelos3D(ApplicationDbContext dbcontext)
         {
-            LicenciaModelo3D? licencia = dbcontext.LicenciasModelo3D.FirstOrDefault(l => l.Nombre == "Licencia Estándar");
-            if (licencia != null && dbcontext.Modelos3D.FirstOrDefault(m => m.Nombre == "Robot") == null)
+            LicenciaModelo3D? licenciaEstandar = dbcontext.LicenciasModelo3D.FirstOrDefault(l => l.Nombre == "Licencia Estándar");
+            LicenciaModelo3D? licenciaTemporal = dbcontext.LicenciasModelo3D.FirstOrDefault(l => l.Nombre == "Licencia Temporal");
+
+            if (licenciaEstandar != null && dbcontext.Modelos3D.FirstOrDefault(m => m.Nombre == "Robot") == null)
             {
-                Modelo3D modelo = new Modelo3D
-                (   
-                    "Robot",
-                    "Personajes",
-                    FormatoModelo3D.OBJ,
-                    15,
-                    licencia
-                );
+                Modelo3D modelo = new Modelo3D("Robot", "Personajes", FormatoModelo3D.OBJ, 15, licenciaEstandar);
                 dbcontext.Modelos3D.Add(modelo);
             }
-
+            if (licenciaEstandar != null && dbcontext.Modelos3D.FirstOrDefault(m => m.Nombre == "Dragon de fuego") == null)
+            {
+                Modelo3D modelo = new Modelo3D("Dragon de fuego", "Personajes", FormatoModelo3D.STL, 10, licenciaEstandar);
+                dbcontext.Modelos3D.Add(modelo);
+            }
+            if (licenciaEstandar != null && dbcontext.Modelos3D.FirstOrDefault(m => m.Nombre == "Jarron moderno") == null)
+            {
+                Modelo3D modelo = new Modelo3D("Jarron moderno", "Decoración", FormatoModelo3D.TresMF, 25, licenciaEstandar);
+                dbcontext.Modelos3D.Add(modelo);
+            }
+            if (licenciaTemporal != null && dbcontext.Modelos3D.FirstOrDefault(m => m.Nombre == "Llavero") == null)
+            {
+                Modelo3D modelo = new Modelo3D("Llavero", "Complementos", FormatoModelo3D.STL, 5, licenciaTemporal);
+                dbcontext.Modelos3D.Add(modelo);
+            }
+            dbcontext.SaveChanges();
         }
         public static void SeedMaterialesYPiezas(ApplicationDbContext dbContext)
         {
