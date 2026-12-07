@@ -81,6 +81,7 @@ builder.Services.AddScoped<ReservaStateContainer>();
 
 builder.Services.AddScoped<EncargoStateContainer>();
 builder.Services.AddScoped<CompraModelo3DStateContainer>();
+builder.Services.AddScoped<CompraAccesoriosStateContainer>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

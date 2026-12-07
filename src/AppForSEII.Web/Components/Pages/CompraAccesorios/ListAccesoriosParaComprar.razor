@@ -1,0 +1,218 @@
+@page "/compraaccesorios/listaccesoriosparacomprar"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+
+@inject IAppForSEIIAPIClient apiservice
+@inject CompraAccesoriosStateContainer compraState
+@inject NavigationManager navigation
+
+@attribute [Authorize]
+
+<PageTitle>Comprar accesorios</PageTitle>
+
+<div class="container">
+    @* 1. Cabecera *@
+    <h3>Seleccionar accesorios para comprar</h3>
+
+    @* 2. Filtros (FA 2.2) *@
+    <div class="row mb-3">
+        <h5>Filtrar accesorios</h5>
+        <div class="input-group">
+            <span class="input-group-text">Nombre</span>
+            <input type="text" class="form-control" @bind="nombre" id="nombreAccesorio" placeholder="Nombre del accesorio..." />
+            <span class="input-group-text">Categoría</span>
+            <select class="form-select" @bind="categoria" id="categoriaAccesorio">
+                <option value="">Todas las categorías</option>
+                <option value="@CategoriaAccesorio.BOQUILLAS">Boquillas</option>
+                <option value="@CategoriaAccesorio.BASES_IMPRESION">Bases de impresión</option>
+                <option value="@CategoriaAccesorio.HERRAMIENTAS">Herramientas</option>
+                <option value="@CategoriaAccesorio.KITS_LIMPIEZA">Kits de limpieza</option>
+                <option value="@CategoriaAccesorio.REPUESTOS">Repuestos</option>
+            </select>
+            <button class="btn btn-outline-primary" id="buscarAccesorios" @onclick="@BuscarAccesorios">Buscar</button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(mensajeError))
+    {
+        <div class="alert alert-warning" role="alert" id="mensajeStock">
+            @mensajeError
+        </div>
+    }
+
+    <div class="row">
+        @* 3a. Resultados *@
+        <div class="col-md-8">
+            @if (accesorios == null)
+            {
+                <p>Cargando accesorios...</p>
+            }
+            else if (accesorios.Count == 0 || !accesorios.Any(a => a.CantidadDisponible > 0))
+            {
+                @* FA 2.1 *@
+                <div class="alert alert-info" id="NoAccesoriosDisponibles">
+                    No existen accesorios disponibles con stock para los criterios seleccionados.
+                </div>
+            }
+            else
+            {
+                <table class="table table-striped table-hover" id="TablaAccesorios">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Categoría</th>
+                            <th>Compatibilidad</th>
+                            <th>Disponible</th>
+                            <th>Precio</th>
+                            <th>Comprar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var accesorio in accesorios)
+                        {
+                            <tr id="Accesorio_@accesorio.Id">
+                                <td>@accesorio.Nombre</td>
+                                <td>@FormatearCategoria(accesorio.Categoria)</td>
+                                <td>@accesorio.Compatibilidad</td>
+                                <td>@accesorio.CantidadDisponible</td>
+                                <td>@accesorio.Precio.ToString("F2") €</td>
+                                <td>
+                                    <button class="btn btn-outline-secondary"
+                                            id="accesorioParaComprar_@accesorio.Id"
+                                            disabled="@(accesorio.CantidadDisponible <= 0)"
+                                            @onclick="@(() => AddAccesorio(accesorio))">
+                                        Añadir
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        @* 3b. Carrito *@
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Carrito: @compraState.PrecioTotal.ToString("F2") €</h5>
+                </div>
+                <div class="card-body">
+                    @if (compra.LineasCompra.Count == 0)
+                    {
+                        <p class="text-muted mb-0">No has seleccionado ningún accesorio.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group">
+                            @foreach (LineaCompraAccesorioDTO linea in compra.LineasCompra)
+                            {
+                                <li class="list-group-item" id="accesorioSeleccionado_@linea.AccesorioId">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <strong>@linea.AccesorioNombre</strong>
+                                        <button class="btn btn-outline-danger btn-sm"
+                                                id="quitarAccesorio_@linea.AccesorioId"
+                                                @onclick="@(() => RemoveLinea(linea))">
+                                            Quitar
+                                        </button>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <label class="form-label mb-0" for="cantidad_@linea.AccesorioId">Unidades:</label>
+                                        <input type="number"
+                                               min="1"
+                                               class="form-control form-control-sm"
+                                               style="width: 80px;"
+                                               id="cantidad_@linea.AccesorioId"
+                                               value="@linea.Cantidad"
+                                               @onchange="@((ChangeEventArgs e) => ActualizarCantidad(linea, e.Value?.ToString()))" />
+                                        <span>@((linea.PrecioUnidad * linea.Cantidad).ToString("F2")) €</span>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* 4. Acciones (Paso 4 y FA 4) *@
+    <div class="row mt-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div><b>Accesorios seleccionados:</b> @compra.LineasCompra.Count</div>
+            <button class="btn btn-primary"
+                    id="comprarAccesorios"
+                    @onclick="@FinalizarCompra"
+                    disabled="@ComprarButtonDisabled">
+                Finalizar compra
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ICollection<AccesorioDTO>? accesorios { get; set; } = new List<AccesorioDTO>();
+    private string? nombre;
+    private CategoriaAccesorio? categoria;
+    private string? mensajeError;
+    private CompraAccesorioCreateDTO compra => compraState.Compra;
+    private bool ComprarButtonDisabled => compra.LineasCompra.Count == 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await BuscarAccesorios();
+    }
+
+    protected async Task BuscarAccesorios()
+    {
+        mensajeError = null;
+        try
+        {
+            accesorios = await apiservice.GetAccesoriosForPurchaseAsync(nombre, categoria);
+        }
+        catch (ApiException)
+        {
+            // FA 2.1 / 2.2: la API devuelve 404 cuando no hay accesorios que cumplan los filtros
+            accesorios = new List<AccesorioDTO>();
+        }
+        StateHasChanged();
+    }
+
+    private void AddAccesorio(AccesorioDTO accesorio)
+    {
+        mensajeError = compraState.AddAccesorioToCompra(accesorio);
+    }
+
+    private void ActualizarCantidad(LineaCompraAccesorioDTO linea, string? valor)
+    {
+        if (int.TryParse(valor, out int cantidad))
+        {
+            mensajeError = compraState.UpdateCantidad(linea, cantidad);
+        }
+        else
+        {
+            mensajeError = compraState.UpdateCantidad(linea, 1);
+        }
+    }
+
+    private void RemoveLinea(LineaCompraAccesorioDTO linea)
+    {
+        mensajeError = null;
+        compraState.RemoveLineaCompra(linea);
+    }
+
+    private void FinalizarCompra()
+    {
+        navigation.NavigateTo("/compraaccesorios/createcompraaccesorios");
+    }
+
+    private static string FormatearCategoria(CategoriaAccesorio cat) => cat switch
+    {
+        CategoriaAccesorio.BOQUILLAS => "Boquillas",
+        CategoriaAccesorio.BASES_IMPRESION => "Bases de impresión",
+        CategoriaAccesorio.HERRAMIENTAS => "Herramientas",
+        CategoriaAccesorio.KITS_LIMPIEZA => "Kits de limpieza",
+        CategoriaAccesorio.REPUESTOS => "Repuestos",
+        _ => cat.ToString()
+    };
+}
