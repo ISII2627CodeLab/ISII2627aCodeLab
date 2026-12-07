@@ -45,8 +45,12 @@ namespace AppForSEII.UIT.CompraModelos3D {
 
         private void InitialStepsForComprarModelos3D_UIT() {
             Precondition_perform_login();
+            //esperamos a que la página termine de cargar después del login (Blazor vuelve a pintar el menú)
+            System.Threading.Thread.Sleep(3000);
             listModelos.WaitForBeingVisible(By.Id("CompraModelos3D"));
             _driver.FindElement(By.Id("CompraModelos3D")).Click();
+            //esperamos a que la página de comprar modelos 3D termine de cargar
+            System.Threading.Thread.Sleep(2000);
         }
 
         //UC3_1 y UC3_2
