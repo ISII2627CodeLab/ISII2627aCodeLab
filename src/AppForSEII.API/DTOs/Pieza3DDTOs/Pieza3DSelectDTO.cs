@@ -8,7 +8,7 @@ namespace AppForSEII.API.DTOs.Pieza3DDTOs
             Descripcion = string.Empty;
             MaterialNombre = string.Empty;
         }
-        public Pieza3DSelectDTO(int id, string nombre, string descripcion, double pesoGramos, int cantidad, CategoriaPieza categoria, string materialNombre)
+        public Pieza3DSelectDTO(int id, string nombre, string descripcion, double pesoGramos, int cantidad, CategoriaPieza categoria, int materialId, string materialNombre)
         {
             Id = id;
             Nombre = nombre;
@@ -16,6 +16,7 @@ namespace AppForSEII.API.DTOs.Pieza3DDTOs
             PesoGramos = pesoGramos;
             Cantidad = cantidad;
             Categoria = categoria;
+            MaterialId = materialId; //3-12-26 21:44 y en linea 11 tambien
             MaterialNombre = materialNombre;
         }
 
@@ -24,6 +25,8 @@ namespace AppForSEII.API.DTOs.Pieza3DDTOs
         public string Descripcion { get; set; }
         public double PesoGramos { get; set; }
         public int Cantidad { get; set; }
+        //3-12-26 21:36
+        public int MaterialId { get; set; }
         public CategoriaPieza Categoria { get; set; }
         public string MaterialNombre { get; set; }
 
