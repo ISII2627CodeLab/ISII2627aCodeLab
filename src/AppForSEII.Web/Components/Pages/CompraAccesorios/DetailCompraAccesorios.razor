@@ -1,0 +1,114 @@
+@page "/compraaccesorios/detailcompraaccesorios"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@inject IAppForSEIIAPIClient apiservice
+@inject NavigationManager navigation
+
+@attribute [Authorize]
+
+<PageTitle>Detalle de la compra</PageTitle>
+
+<div class="container">
+    @* 1. Cabecera *@
+    <h3>Detalle de la compra de accesorios</h3>
+
+    @if (compra == null)
+    {
+        <div class="alert alert-danger" id="ErrorCompra">@error</div>
+    }
+    else
+    {
+        @* 2. Paso 7: datos del cliente y de la compra *@
+        <table class="table table-borderless table-sm">
+            <tr>
+                <th>Nombre y apellidos</th>
+                <td id="NombreApellidos">@compra.NombreCliente @compra.ApellidosCliente</td>
+            </tr>
+            <tr>
+                <th>Dirección de envío</th>
+                <td id="DireccionEnvio">@compra.DireccionEnvio</td>
+            </tr>
+            <tr>
+                <th>Teléfono</th>
+                <td id="Telefono">@compra.NumeroTelefono</td>
+            </tr>
+            <tr>
+                <th>Método de pago</th>
+                <td id="MetodoPago">@compra.MetodoPago</td>
+            </tr>
+            <tr>
+                <th>Fecha de compra</th>
+                <td id="FechaCompra">@compra.FechaCompra.ToString("dd/MM/yyyy HH:mm:ss")</td>
+            </tr>
+        </table>
+
+        @* 3. Paso 7: accesorios comprados *@
+        <h4>Accesorios comprados</h4>
+
+        <table class="table table-striped" id="AccesoriosComprados">
+            <thead>
+                <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Cantidad</th>
+                    <th scope="col">Precio unidad</th>
+                    <th scope="col">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var linea in compra.LineasCompra)
+                {
+                    <tr id="LineaCompra_@linea.AccesorioId">
+                        <td>@linea.AccesorioNombre</td>
+                        <td>@linea.Cantidad</td>
+                        <td>@linea.PrecioUnidad.ToString("F2") €</td>
+                        <td>@((linea.PrecioUnidad * linea.Cantidad).ToString("F2")) €</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row" colspan="3" class="text-end">Precio total</th>
+                    <td id="PrecioTotal">@compra.PrecioTotal.ToString("F2") €</td>
+                </tr>
+            </tfoot>
+        </table>
+    }
+
+    @* 4. Acciones *@
+    <div class="d-flex justify-content-end">
+        <button class="btn btn-primary" id="VolverAccesorios" @onclick="Volver">
+            Volver a accesorios
+        </button>
+    </div>
+</div>
+
+@code {
+    // Llega desde CreateCompraAccesorios:
+    // navigation.NavigateTo($"/compraaccesorios/detailcompraaccesorios?CompraId={compraCreada.Id}");
+    [SupplyParameterFromQuery]
+    public int CompraId { get; set; }
+
+    // DTO que devuelve la API
+    private CompraAccesoriosDetailDTO? compra;
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // GET api/CompraAccesorios/GetCompraAccesorios/{id}
+            compra = await apiservice.GetCompraAccesoriosAsync(CompraId);
+        }
+        catch (ApiException)
+        {
+            compra = null;
+            error = $"Error! No existe una compra con id={CompraId}";
+        }
+    }
+
+    private void Volver()
+    {
+        navigation.NavigateTo("/compraaccesorios/listaccesoriosparacomprar");
+    }
+
+}
