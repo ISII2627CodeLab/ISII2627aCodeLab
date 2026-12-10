@@ -1,0 +1,173 @@
+@page "/compraaccesorios/createcompraaccesorios"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@inject IAppForSEIIAPIClient apiservice
+@inject CompraAccesoriosStateContainer compraState
+@inject NavigationManager navigation
+
+@attribute [Authorize]
+
+<PageTitle>Comprar accesorios</PageTitle>
+
+<h3>Comprar accesorios</h3>
+
+<EditForm Model="compra" OnValidSubmit="ConfirmarYPagar">
+    @* FA 7.1: comprueba los campos obligatorios ([Required]) del DTO *@
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    @* Paso 5: datos que se piden al cliente *@
+    <div class="row g-2">
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="compra.NombreCliente" class="form-control" id="NombreCliente" placeholder="Nombre" />
+                <label for="NombreCliente">Nombre</label>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="compra.ApellidosCliente" class="form-control" id="ApellidosCliente" placeholder="Apellidos" />
+                <label for="ApellidosCliente">Apellidos</label>
+            </div>
+        </div>
+    </div>
+    <div class="row g-2">
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="compra.DireccionEnvio" class="form-control" id="DireccionEnvio" placeholder="Dirección de envío" />
+                <label for="DireccionEnvio">Dirección de envío</label>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="compra.NumeroTelefono" class="form-control" id="NumeroTelefono" placeholder="Teléfono" />
+                <label for="NumeroTelefono">Número de teléfono</label>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputSelect class="form-select" @bind-Value="compra.MetodoPago" id="MetodoPago">
+                    <option value="@MetodoPago.TarjetaCredito">Tarjeta de crédito</option>
+                    <option value="@MetodoPago.Paypal">PayPal</option>
+                    <option value="@MetodoPago.Bizum">Bizum</option>
+                </InputSelect>
+                <label for="MetodoPago">Método de pago</label>
+            </div>
+        </div>
+    </div>
+
+    @* Paso 5: lista de accesorios seleccionados *@
+    <h4>Accesorios seleccionados</h4>
+    <table class="table table-hover" id="TablaAccesoriosSeleccionados">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Cantidad</th>
+                <th>Precio unidad</th>
+                <th>Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var linea in compra.LineasCompra)
+            {
+                <tr id="LineaCompra_@linea.AccesorioId">
+                    <td>@linea.AccesorioNombre</td>
+                    <td>
+                        @* FA 5: modificar unidades, se recalculan subtotal y total *@
+                        <input type="number" min="1"
+                               class="form-control form-control-sm"
+                               style="width: 90px;"
+                               id="cantidad_@linea.AccesorioId"
+                               value="@linea.Cantidad"
+                               @onchange="@((ChangeEventArgs e) => ActualizarCantidad(linea, e.Value?.ToString()))" />
+                    </td>
+                    <td>@linea.PrecioUnidad.ToString("F2") €</td>
+                    <td>@((linea.PrecioUnidad * linea.Cantidad).ToString("F2")) €</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="3" class="text-end">Precio total</th>
+                <td id="PrecioTotal">@compraState.PrecioTotal.ToString("F2") €</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    @* FA 3.1 / FA 7.3: avisos de stock y errores de la API *@
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger" id="errorCompra">@error</div>
+    }
+
+    <div class="d-flex justify-content-between">
+        @* FA 7.2: volver a elegir accesorios sin perder los datos *@
+        <button class="btn btn-outline-primary" type="button" @onclick="ModificarAccesorios" id="ModificarAccesorios">
+            Modificar accesorios
+        </button>
+        @* Paso 6 *@
+        <button class="btn btn-primary" type="submit" id="ConfirmarYPagar" disabled="@ConfirmarButtonDisabled">
+            Confirmar y pagar
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    private CompraAccesorioCreateDTO compra => compraState.Compra;
+    private bool ConfirmarButtonDisabled => compra.LineasCompra.Count == 0;
+    private string? error;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? authenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // La API busca el cliente por su Id, así que se coge del usuario que ha iniciado sesión
+        if (authenticationState is not null)
+        {
+            var user = (await authenticationState).User;
+            if (user.Identity is not null && user.Identity.IsAuthenticated)
+            {
+                compra.ClienteId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+            }
+        }
+    }
+
+    private void ActualizarCantidad(LineaCompraAccesorioDTO linea, string? valor)
+    {
+        error = null;
+        if (!int.TryParse(valor, out int cantidad) || cantidad < 1)
+        {
+            cantidad = 1;
+        }
+        // FA 3.1: el contenedor devuelve un aviso si se supera el stock
+        error = compraState.UpdateCantidad(linea, cantidad);
+    }
+
+    private void ModificarAccesorios()
+    {
+        navigation.NavigateTo("/compraaccesorios/listaccesoriosparacomprar");
+    }
+
+    private async Task ConfirmarYPagar()
+    {
+        error = null;
+        try
+        {
+            var compraCreada = await apiservice.CreateCompraAccesoriosAsync(compra);
+            compraState.CompraProcessed();
+            // Paso 7: mostrar la compra realizada
+            navigation.NavigateTo($"/compraaccesorios/detailcompraaccesorios?CompraId={compraCreada.Id}");
+        }
+        catch (ApiException<string> ex)
+        {
+            // FA 7.3: la API devuelve 400 con el accesorio sin stock suficiente
+            error = ex.Result;
+        }
+        catch (ApiException)
+        {
+            error = "Error al procesar la compra, inténtalo de nuevo más tarde.";
+        }
+    }
+}
