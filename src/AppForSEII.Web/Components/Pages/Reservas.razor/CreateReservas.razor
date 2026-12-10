@@ -12,17 +12,20 @@
 
 @if (!string.IsNullOrEmpty(errorMessage))
 {
-    <div class="alert alert-danger" role="alert">
+    <div class="alert alert-danger" role="alert" id="ErrorsShown">
         @errorMessage
     </div>
 }
 
 @if (reservaState.Reserva.LineasReserva == null || !reservaState.Reserva.LineasReserva.Any())
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" id="EmptyCartWarning">
         No hay impresoras seleccionadas en la reserva.
     </div>
-    <button class="btn btn-secondary" @onclick="VolverASeleccion">
+    <button type="button"
+            class="btn btn-secondary"
+            @onclick="VolverASeleccion"
+            id="volverSeleccionButton">
         Volver a seleccionar impresoras
     </button>
 }
@@ -34,27 +37,35 @@ else
 
         <div class="row mb-3">
             <div class="col-md-4">
-                <label class="form-label">Nombre</label>
-                <InputText class="form-control" @bind-Value="reservaState.Reserva.NombreCliente" />
+                <label class="form-label" for="NombreCliente">Nombre</label>
+                <InputText id="NombreCliente"
+                           class="form-control"
+                           @bind-Value="reservaState.Reserva.NombreCliente" />
                 <ValidationMessage For="@(() => reservaState.Reserva.NombreCliente)" />
             </div>
             <div class="col-md-4">
-                <label class="form-label">Apellidos</label>
-                <InputText class="form-control" @bind-Value="reservaState.Reserva.ApellidosCliente" />
+                <label class="form-label" for="ApellidosCliente">Apellidos</label>
+                <InputText id="ApellidosCliente"
+                           class="form-control"
+                           @bind-Value="reservaState.Reserva.ApellidosCliente" />
                 <ValidationMessage For="@(() => reservaState.Reserva.ApellidosCliente)" />
             </div>
             <div class="col-md-4">
-                <label class="form-label">Dirección de facturación</label>
-                <InputText class="form-control" @bind-Value="reservaState.Reserva.DireccionFacturacion" />
+                <label class="form-label" for="DireccionFacturacion">Dirección de facturación</label>
+                <InputText id="DireccionFacturacion"
+                           class="form-control"
+                           @bind-Value="reservaState.Reserva.DireccionFacturacion" />
                 <ValidationMessage For="@(() => reservaState.Reserva.DireccionFacturacion)" />
             </div>
         </div>
 
         <div class="row mb-4">
             <div class="col-md-4">
-                <label class="form-label">Método de pago</label>
-                <InputSelect class="form-select" @bind-Value="reservaState.Reserva.MetodoPago">
-                    @foreach (var metodo in Enum.GetValues<MetodoPago>())
+                <label class="form-label" for="MetodoPago">Método de pago</label>
+                <InputSelect id="MetodoPago"
+                             class="form-select"
+                             @bind-Value="reservaState.Reserva.MetodoPago">
+                    @foreach (AppForSEII.Web.API.MetodoPago metodo in Enum.GetValues(typeof(AppForSEII.Web.API.MetodoPago)))
                     {
                         <option value="@metodo">@metodo</option>
                     }
@@ -63,7 +74,7 @@ else
         </div>
 
         <h5>Impresoras seleccionadas</h5>
-        <table class="table table-striped">
+        <table class="table table-striped" id="TableOfSelectedImpresoras">
             <thead>
                 <tr>
                     <th>Impresora</th>
@@ -80,11 +91,23 @@ else
                     <tr>
                         <td>@linea.NombreImpresora</td>
                         <td>@linea.Modelo</td>
-                        <td>@linea.TiempoReserva</td>
-                        <td>@linea.PrecioReserva.ToString("C")</td>
-                        <td>@linea.PrecioSubtotal.ToString("C")</td>
                         <td>
-                            <button type="button" class="btn btn-sm btn-outline-danger"
+                            <select class="form-select form-select-sm"
+                                    id="tiempo_@linea.NombreImpresora"
+                                    value="@linea.TiempoReserva"
+                                    @onchange="@(e => CambiarTiempo(linea, e.Value?.ToString()))">
+                                @foreach (AppForSEII.Web.API.TiempoReserva tiempo in Enum.GetValues(typeof(AppForSEII.Web.API.TiempoReserva)))
+                                {
+                                    <option value="@tiempo">@tiempo</option>
+                                }
+                            </select>
+                        </td>
+                        <td>@linea.PrecioReserva.ToString("0.00") €</td>
+                        <td>@linea.PrecioSubtotal.ToString("0.00") €</td>
+                        <td>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    id="remove_@linea.NombreImpresora"
                                     @onclick="@(() => QuitarLinea(linea))">
                                 Quitar
                             </button>
@@ -95,12 +118,18 @@ else
         </table>
 
         <div class="d-flex justify-content-between align-items-center mt-3">
-            <h5>Total: @reservaState.PrecioTotal.ToString("C")</h5>
+            <h5 id="PrecioTotal">Total: @reservaState.PrecioTotal.ToString("0.00") €</h5>
             <div>
-                <button type="button" class="btn btn-outline-secondary me-2" @onclick="VolverASeleccion">
+                <button type="button"
+                        class="btn btn-outline-secondary me-2"
+                        id="modifyImpresorasButton"
+                        @onclick="VolverASeleccion">
                     Seguir añadiendo
                 </button>
-                <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                <button type="submit"
+                        class="btn btn-primary"
+                        id="Submit"
+                        disabled="@isSubmitting">
                     @(isSubmitting ? "Reservando..." : "Confirmar Reserva")
                 </button>
             </div>
@@ -111,6 +140,27 @@ else
 @code {
     private string? errorMessage;
     private bool isSubmitting;
+
+    private void CambiarTiempo(LineaReservaDTO linea, string? nuevoTiempoStr)
+    {
+        if (Enum.TryParse<AppForSEII.Web.API.TiempoReserva>(nuevoTiempoStr, out var nuevoTiempo))
+        {
+            linea.TiempoReserva = nuevoTiempo;
+            linea.PrecioSubtotal = linea.PrecioReserva * ObtenerMultiplicadorHoras(nuevoTiempo);
+        }
+    }
+
+    private static double ObtenerMultiplicadorHoras(AppForSEII.Web.API.TiempoReserva tiempo) => tiempo switch
+    {
+        AppForSEII.Web.API.TiempoReserva.UnaHora => 1,
+        AppForSEII.Web.API.TiempoReserva.DosHoras => 2,
+        AppForSEII.Web.API.TiempoReserva.TresHoras => 3,
+        AppForSEII.Web.API.TiempoReserva.CuatroHoras => 4,
+        AppForSEII.Web.API.TiempoReserva.CincoHoras => 5,
+        AppForSEII.Web.API.TiempoReserva.UnDia => 24,
+        AppForSEII.Web.API.TiempoReserva.DosDias => 48,
+        _ => 1
+    };
 
     private void QuitarLinea(LineaReservaDTO linea)
     {
@@ -129,7 +179,6 @@ else
 
         try
         {
-            // Ajusta el nombre del método si en AppForSEIIAPIClient se llama distinto (p.ej. CreateReservaAsync)
             var creada = await apiclient.CreateReservaAsync(reservaState.Reserva);
 
             reservaState.ResetReserva();

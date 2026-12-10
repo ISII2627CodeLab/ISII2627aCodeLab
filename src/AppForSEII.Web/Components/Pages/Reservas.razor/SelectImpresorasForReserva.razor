@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
 @inject IAppForSEIIAPIClient apiservice
+@inject ReservaStateContainer reservaState
 @inject NavigationManager Navigation
 
 <PageTitle>Reservar impresoras</PageTitle>
@@ -13,7 +14,11 @@
     @* 1. Filtros (Flujo Alternativo 2.2: Nombre y Tipo) *@
     <div class="row g-2 mb-3">
         <div class="col-md-5">
-            <input type="text" class="form-control" placeholder="Filtrar por nombre..." @bind="nombreFiltro" id="inputNombre" />
+            <input type="text"
+                   class="form-control"
+                   placeholder="Filtrar por nombre..."
+                   @bind="nombreFiltro"
+                   id="inputNombre" />
         </div>
         <div class="col-md-4">
             <select class="form-select" @bind="tipoSeleccionado" id="selectTipo">
@@ -24,16 +29,21 @@
             </select>
         </div>
         <div class="col-md-3">
-            <button type="button" class="btn btn-primary w-100" @onclick="BuscarImpresoras" id="btnBuscar">
+            <button type="button"
+                    class="btn btn-primary w-100"
+                    @onclick="BuscarImpresoras"
+                    id="btnBuscar">
                 Buscar
             </button>
         </div>
     </div>
 
-    @* 2. Aviso de error (Flujo Alternativo 2.1) *@
+    @* 2. Aviso de error (Flujo Alternativo 2.1 y sin coincidencias) *@
     @if (!string.IsNullOrWhiteSpace(mensajeError))
     {
-        <div class="alert alert-danger" role="alert">@mensajeError</div>
+        <div class="alert alert-danger" role="alert" id="ErrorsShown">
+            @mensajeError
+        </div>
     }
 
     <div class="row">
@@ -45,7 +55,7 @@
             }
             else if (!impresoras.Any())
             {
-                <div class="alert alert-warning" role="alert">
+                <div class="alert alert-warning" role="alert" id="ErrorsShown">
                     No hay impresoras disponibles para los criterios seleccionados.
                 </div>
             }
@@ -74,12 +84,24 @@
                                 <td>@imp.PrecioKilovatioHora.ToString("0.00") €</td>
                                 <td>@imp.PrecioReserva.ToString("0.00") €</td>
                                 <td>
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-primary"
-                                            @onclick="@(() => AñadirImpresora(imp))"
-                                            id="addImpresora_@imp.Id">
-                                        Añadir
-                                    </button>
+                                    @if (EstaSeleccionada(imp))
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                @onclick="@(() => QuitarImpresora(imp))"
+                                                id="removeImpresora_@imp.Id">
+                                            Quitar
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                @onclick="@(() => AñadirImpresora(imp))"
+                                                id="addImpresora_@imp.Id">
+                                            Añadir
+                                        </button>
+                                    }
                                 </td>
                             </tr>
                         }
@@ -93,33 +115,37 @@
             <div class="card">
                 <div class="card-body">
                     <h5 class="card-title">Selección actual</h5>
-                    @if (!seleccionadas.Any())
+                    @if (!reservaState.Reserva.LineasReserva.Any())
                     {
                         <p class="text-muted">No has seleccionado ninguna impresora.</p>
                     }
                     else
                     {
-                        <ul class="list-group mb-3">
-                            @foreach (var item in seleccionadas)
+                        <ul class="list-group mb-3" id="SelectedImpresorasList">
+                            @foreach (var linea in reservaState.Reserva.LineasReserva)
                             {
                                 <li class="list-group-item d-flex justify-content-between align-items-center">
                                     <div>
-                                        <strong>@item.Nombre</strong><br />
-                                        <small>Tiempo: 1 hora · @item.PrecioReserva.ToString("0.00") €</small>
+                                        <strong>@linea.NombreImpresora</strong><br />
+                                        <small>Tiempo: @linea.TiempoReserva · @linea.PrecioSubtotal.ToString("0.00") €</small>
                                     </div>
                                     <button type="button"
                                             class="btn btn-sm btn-outline-danger"
-                                            @onclick="@(() => QuitarImpresora(item))">
+                                            @onclick="@(() => QuitarLinea(linea))">
                                         Quitar
                                     </button>
                                 </li>
                             }
                         </ul>
                     }
-                    <p class="fw-bold">Total estimado: @precioTotal.ToString("0.00") €</p>
+
+                    <p class="fw-bold" id="TotalEstimado">
+                        Total estimado: @reservaState.PrecioTotal.ToString("0.00") €
+                    </p>
+
                     <button type="button"
                             class="btn btn-success w-100"
-                            disabled="@(!seleccionadas.Any())"
+                            disabled="@(!reservaState.Reserva.LineasReserva.Any())"
                             @onclick="IrAReservar"
                             id="btnReservarImpresoras">
                         Reservar Impresoras
@@ -135,8 +161,6 @@
     private string? tipoSeleccionado;
     private string? mensajeError;
     private ICollection<SelectImpresora3DDTO>? impresoras;
-    private List<SelectImpresora3DDTO> seleccionadas = new();
-    private double precioTotal => seleccionadas.Sum(i => i.PrecioReserva);
 
     protected override async Task OnInitializedAsync()
     {
@@ -153,7 +177,9 @@
         }
         catch (ApiException ex)
         {
-            mensajeError = $"Error al consultar las impresoras ({ex.StatusCode}).";
+            mensajeError = !string.IsNullOrWhiteSpace(ex.Response)
+                ? ex.Response
+                : $"Error al consultar las impresoras ({ex.StatusCode}).";
             impresoras = new List<SelectImpresora3DDTO>();
         }
         catch (Exception ex)
@@ -163,24 +189,38 @@
         }
     }
 
+    private bool EstaSeleccionada(SelectImpresora3DDTO imp)
+    {
+        return reservaState.Reserva.LineasReserva.Any(l => l.Impresora3DId == imp.Id || l.NombreImpresora == imp.Nombre);
+    }
+
     private void AñadirImpresora(SelectImpresora3DDTO imp)
     {
-        if (!seleccionadas.Any(x => x.Id == imp.Id))
+        if (!EstaSeleccionada(imp))
         {
-            seleccionadas.Add(imp);
+            reservaState.AddImpresoraToReserva(imp);
         }
     }
 
     private void QuitarImpresora(SelectImpresora3DDTO imp)
     {
-        seleccionadas.RemoveAll(x => x.Id == imp.Id);
-    }
-
-    private void IrAReservar() 
-    {
-        if (seleccionadas.Any())
+        var linea = reservaState.Reserva.LineasReserva.FirstOrDefault(l => l.Impresora3DId == imp.Id || l.NombreImpresora == imp.Nombre);
+        if (linea != null)
         {
-            Navigation.NavigateTo("/reservas/createreserva");
+            reservaState.RemoveLineaReserva(linea);
         }
     }
-}  
+
+    private void QuitarLinea(LineaReservaDTO linea)
+    {
+        reservaState.RemoveLineaReserva(linea);
+    }
+
+    private void IrAReservar()
+    {
+        if (reservaState.Reserva.LineasReserva.Any())
+        {
+            Navigation.NavigateTo("/reservas/createreservas");
+        }
+    }
+} 
