@@ -1,0 +1,1 @@
+SELECT Id, Nombre, Categoria, Compatibilidad, CantidadDisponible, Precio FROM Accesorios
