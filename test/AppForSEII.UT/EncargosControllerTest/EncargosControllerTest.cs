@@ -36,23 +36,46 @@ namespace AppForSEII.UT.EncargosControllerTest
             var mock = new Mock<ILogger<EncargosController>>();
             ILogger<EncargosController> logger = mock.Object;
 
-            var lineaCreateDto = new LineaEncargoDTO(2, 1, 1);//creamos el DTO de entrada para el encargo
-            var encargoCreateDto = new EncargoCreateDTO(
-                "Juan", 
-                "Perez", 
-                "Calle Mayor 1", 
-                "600123456", 
-                "Urgente", 
-                MetodoPago.TarjetaCredito, 
-                new List<LineaEncargoDTO> { lineaCreateDto }
+            var material = _context.Materiales.Single(m => m.Nombre == "PLA");
+
+            var piezaAdicional = new Pieza3D(
+                "Dragon Grande",
+                "Otra miniatura de un dragón",
+                40.0,
+                12,
+                CategoriaPieza.MiniaturasYMaquetas
             );
 
-            
-            decimal precioUnidad = (decimal)45.5 * 0.05m;
+            _context.Piezas3D.Add(piezaAdicional);
+            _context.PiezaMaterials.Add(new PiezaMaterial(piezaAdicional, material));
+            _context.SaveChanges();
+
+            var lineaCreateDto = new LineaEncargoDTO(2, 1, 1);//creamos el DTO de entrada para el encargo
+            var lineaAdicionalDto = new LineaEncargoDTO(1, piezaAdicional.Id, material.Id);
+
+            var encargoCreateDto = new EncargoCreateDTO(
+                "Juan",
+                "Perez",
+                "Calle Mayor 1",
+                "600123456",
+                "Urgente",
+                MetodoPago.TarjetaCredito,
+                new List<LineaEncargoDTO> { lineaCreateDto, lineaAdicionalDto }
+            );
+
+
+            decimal precioUnidad = (decimal)45.5 * material.PrecioPorGramo;
             decimal subtotal = precioUnidad * 2;
+
+            decimal precioUnidadAdicional = (decimal)40.0 * material.PrecioPorGramo;
+            decimal subtotalAdicional = precioUnidadAdicional;
+
+            decimal precioTotal = subtotal + subtotalAdicional;
 
             //preparamos el DTO de detalles esperado (Id = 1 por ser el primer registro guardado)
             var lineaDetailExpected = new LineaEncargoDTO("Dragon Mini", "PLA", 2, precioUnidad, subtotal, "Urgente");
+            var lineaDetailAdicionalExpected = new LineaEncargoDTO("Dragon Grande", "PLA", 1, precioUnidadAdicional, subtotalAdicional, "Urgente");
+
             var expectedDetails = new EncargoDetailsDTO(
                 1,
                 DateTime.Now,
@@ -62,8 +85,8 @@ namespace AppForSEII.UT.EncargosControllerTest
                 "600123456",
                 MetodoPago.TarjetaCredito,
                 "Urgente",
-                subtotal,
-                new List<LineaEncargoDTO> { lineaDetailExpected }
+                precioTotal,
+                new List<LineaEncargoDTO> { lineaDetailExpected, lineaDetailAdicionalExpected }
             );
 
             var controller = new EncargosController(_context, logger);
@@ -74,13 +97,53 @@ namespace AppForSEII.UT.EncargosControllerTest
             // Assert
             //primero verificamos que devuelve un codigo HTTP 201 (CreatedAtActionResult)
             var createdResult = Assert.IsType<CreatedAtActionResult>(result);
-            
+
             //luego obtenemos el objeto de los detalles devueltos
             var actualDetails = Assert.IsType<EncargoDetailsDTO>(createdResult.Value);
-            
+
 
             //Comprobamos que los detalles devueltos coinciden con los esperados
             Assert.Equal(expectedDetails, actualDetails);
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
+        public async Task CreateEncargo_InsufficientStock_Error_test()
+        {
+            // Arrange
+            var mock = new Mock<ILogger<EncargosController>>();
+            ILogger<EncargosController> logger = mock.Object;
+
+            var material = _context.Materiales.Single(m => m.Nombre == "PLA");
+            var pieza = _context.Piezas3D.Single(p => p.Nombre == "Dragon Mini");
+
+            material.StockGramos = 50m;
+            await _context.SaveChangesAsync();
+
+            var lineaCreateDto = new LineaEncargoDTO(2, pieza.Id, material.Id);
+
+            var encargoCreateDto = new EncargoCreateDTO(
+                "Juan",
+                "Perez",
+                "Calle Mayor 1",
+                "600123456",
+                "Urgente",
+                MetodoPago.TarjetaCredito,
+                new List<LineaEncargoDTO> { lineaCreateDto }
+            );
+
+            var controller = new EncargosController(_context, logger);
+
+            // Act
+            var result = await controller.CreateEncargo(encargoCreateDto);
+
+            // Assert
+            var conflictResult = Assert.IsType<ConflictObjectResult>(result);
+
+            string mensajeEsperado =
+                "No hay material suficiente de PLA. Se necesitan 91 g y solo quedan 50 g.";
+
+            Assert.Equal(mensajeEsperado, Assert.IsType<string>(conflictResult.Value));
         }
 
         [Fact]
