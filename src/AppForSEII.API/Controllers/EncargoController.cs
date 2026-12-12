@@ -23,6 +23,7 @@ namespace AppForSEII.API.Controllers
             [HttpPost]
             [ProducesResponseType(typeof(EncargoDetailsDTO), (int)HttpStatusCode.Created)]
             [ProducesResponseType(typeof(string), (int)HttpStatusCode.BadRequest)]
+            [ProducesResponseType(typeof(string), (int)HttpStatusCode.Conflict)]
             public async Task<ActionResult> CreateEncargo([FromBody] EncargoCreateDTO encargoDTO)
             {
                 var clienteExiste = await _context.Users
@@ -34,6 +35,9 @@ namespace AppForSEII.API.Controllers
                     _logger.LogError($"{DateTime.Now} Error: El cliente no existe en la base de datos.");
                     ModelState.AddModelError("Cliente", "El cliente especificado no existe.");
                 }
+
+                var gramosNecesariosPorMaterial =
+                new Dictionary<int, (Material Material, decimal Gramos)>();
         
                 if (encargoDTO.LineasEncargo == null || !encargoDTO.LineasEncargo.Any())
                 {
@@ -57,10 +61,33 @@ namespace AppForSEII.API.Controllers
                             .AnyAsync(pm => pm.Pieza3DId == lineaDto.Pieza3DId && pm.MaterialId == lineaDto.MaterialId);
 
                         if (!esMaterialValido)
-                        {  
-                            _logger.LogError($"{DateTime.Now} Error: El material '{material.Nombre}' no es válido para la pieza '{pieza.Nombre}'.");  
-                            ModelState.AddModelError("LineasEncargo", "El material no es válido para la pieza.");
-                        } 
+                        {
+                            _logger.LogError(
+                                $"{DateTime.Now} Error: El material '{material.Nombre}' " +
+                                $"no es válido para la pieza '{pieza.Nombre}'.");
+
+                            ModelState.AddModelError(
+                                "LineasEncargo",
+                                "El material no es válido para la pieza.");
+                        }
+                        else
+                        {
+                            decimal gramosNecesarios =
+                                (decimal)pieza.PesoGramos * lineaDto.Cantidad;
+
+                            if (gramosNecesariosPorMaterial.TryGetValue(
+                                material.Id, out var necesidadActual))
+                            {
+                                gramosNecesariosPorMaterial[material.Id] =
+                                    (material, necesidadActual.Gramos + gramosNecesarios);
+                            }
+                            else
+                            {
+                                gramosNecesariosPorMaterial.Add(
+                                    material.Id,
+                                    (material, gramosNecesarios));
+                            }
+                        }
                     }
                 }
                 
@@ -70,6 +97,21 @@ namespace AppForSEII.API.Controllers
                 {
                     _logger.LogError($"{DateTime.Now} Error: El modelo del encargo no es válido.");
                     return BadRequest(new ValidationProblemDetails(ModelState));
+                }
+
+                foreach (var necesidad in gramosNecesariosPorMaterial.Values)
+                {
+                    if (necesidad.Material.StockGramos < necesidad.Gramos)
+                    {
+                        string mensaje =
+                            $"No hay material suficiente de {necesidad.Material.Nombre}. " +
+                            $"Se necesitan {necesidad.Gramos:0.##} g y solo quedan " +
+                            $"{necesidad.Material.StockGramos:0.##} g.";
+
+                        _logger.LogWarning(mensaje);
+
+                        return Conflict(mensaje);
+                    }
                 }
 
                 var encargo = new EncargoImpresion(
