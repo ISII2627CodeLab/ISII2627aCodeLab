@@ -41,8 +41,22 @@ namespace AppForSEII.API.Controllers
                         p.PesoGramos, 
                         p.Cantidad, 
                         p.Categoria,
-                        p.PiezaMaterials.FirstOrDefault() != null ? p.PiezaMaterials.First().MaterialId : 0, //3-12-26 21:39
-                        p.PiezaMaterials.FirstOrDefault() != null ? p.PiezaMaterials.First().Material.Nombre : "Sin material"
+                        p.PiezaMaterials
+                            .OrderBy(pm => pm.MaterialId)
+                            .Select(pm => pm.MaterialId)
+                            .FirstOrDefault(),
+
+                        p.PiezaMaterials
+                            .OrderBy(pm => pm.MaterialId)
+                            .Select(pm => pm.Material.Nombre)
+                            .FirstOrDefault() ?? "Sin material",
+                        p.PiezaMaterials.Select(pm => new MaterialPiezaSelectDTO
+                        {
+                            MaterialId = pm.MaterialId,
+                            Nombre = pm.Material.Nombre,
+                            PrecioPorGramo = pm.Material.PrecioPorGramo,
+                            StockGramos = pm.Material.StockGramos
+                        }).ToList()
                     ))
                     .ToListAsync();
 

@@ -27,10 +27,20 @@ namespace AppForSEII.UT.Pieza3DControllerTest
             //var p1 = new Pieza3DSelectDTO(1, "Dragon Mini", "Miniatura detallada de un dragón", 45.5, 12, CategoriaPieza.MiniaturasYMaquetas, "PLA");
             //var p2 = new Pieza3DSelectDTO(2, "Soporte Móvil", "Soporte de escritorio", 150.0, 9, CategoriaPieza.HerramientasYAccesorios, "ABS");
             //var p3 = new Pieza3DSelectDTO(3, "Vaso de Adorno", "Pieza decorativa para recipientes", 20.0, 5, CategoriaPieza.Decoracion, "PLA");
-            var p1 = new Pieza3DSelectDTO(1, "Dragon Mini", "Miniatura detallada de un dragón", 45.5, 12, CategoriaPieza.MiniaturasYMaquetas, 0, "Sin material");
-            var p2 = new Pieza3DSelectDTO(2, "Soporte Móvil", "Soporte de escritorio", 150.0, 9, CategoriaPieza.HerramientasYAccesorios, 0, "Sin material");
-            var p3 = new Pieza3DSelectDTO(3, "Vaso de Adorno", "Pieza decorativa para recipientes", 20.0, 5, CategoriaPieza.Decoracion, 0, "Sin material");
+            var p1 = new Pieza3DSelectDTO(
+                1, "Dragon Mini", "Miniatura detallada de un dragón",
+                45.5, 12, CategoriaPieza.MiniaturasYMaquetas,
+                0, "Sin material", new List<MaterialPiezaSelectDTO>());
 
+            var p2 = new Pieza3DSelectDTO(
+                2, "Soporte Móvil", "Soporte de escritorio",
+                150.0, 9, CategoriaPieza.HerramientasYAccesorios,
+                0, "Sin material", new List<MaterialPiezaSelectDTO>());
+
+            var p3 = new Pieza3DSelectDTO(
+                3, "Vaso de Adorno", "Pieza decorativa para recipientes",
+                20.0, 5, CategoriaPieza.Decoracion,
+                0, "Sin material", new List<MaterialPiezaSelectDTO>());
             var allPieces = new List<Pieza3DSelectDTO> { p1, p2, p3 };
             var filterByName = new List<Pieza3DSelectDTO> { p1 }; 
             var filterByCategory = new List<Pieza3DSelectDTO> { p3 }; 

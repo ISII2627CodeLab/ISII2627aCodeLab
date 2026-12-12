@@ -107,8 +107,30 @@
                     var pieza = encargoState.ObtenerPieza(item.Pieza3DId);
                     <tr id="LineaData_@item.Pieza3DId">
                         <td>@item.NombrePieza</td>
-                        <td>@pieza?.Categoria</td>
-                        <td>@item.MaterialNombre</td>
+                        <td>@(pieza == null ? string.Empty : GetCategoriaNombre(pieza.Categoria))</td>
+                        <td>
+                            @if (pieza != null)
+                            {
+                                <select class="form-select"
+                                        id="Material_@item.Pieza3DId"
+                                        @bind="item.MaterialId"
+                                        @bind:after="() => CambiarMaterial(item.Pieza3DId, item.MaterialId)">
+
+                                    @foreach (var material in pieza.MaterialesCompatibles
+                                        .Where(m => m.StockGramos >= pieza.PesoGramos * item.Cantidad)
+                                        .OrderBy(m => m.PrecioPorGramo))
+                                    {
+                                        <option value="@material.MaterialId">
+                                            @material.Nombre
+                                        </option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                @item.MaterialNombre
+                            }
+                        </td>
                         <td>@pieza?.PesoGramos</td>
                         <td>@item.Cantidad</td>
                         <td>@item.PrecioUnidad.ToString("F2") €</td>
@@ -165,6 +187,29 @@
     {
         metodoPagoError = string.Empty;
     }
+    private void CambiarMaterial(int piezaId, int materialId)
+    {
+        if (!encargoState.CambiarMaterial(piezaId, materialId))
+        {
+            message = "El material seleccionado no está disponible para esta pieza.";
+        }
+        else
+        {
+            message = string.Empty;
+        }
+    }
+
+    private string GetCategoriaNombre(CategoriaPieza categoria)
+    {
+        return categoria switch
+        {
+            CategoriaPieza.Decoracion => "Decoración",
+            CategoriaPieza.MiniaturasYMaquetas => "Miniaturas y Maquetas",
+            CategoriaPieza.Repuestos => "Repuestos",
+            CategoriaPieza.HerramientasYAccesorios => "Herramientas y Accesorios",
+            _ => categoria.ToString()
+        };
+    }
 
     private Task OpenDialog(){
         if (!encargoState.MetodoPagoSeleccionado.HasValue)
@@ -197,6 +242,13 @@
             var creado = await apiservice.CreateEncargoAsync(encargo);
             encargoState.ClearEncargo();
             Navigation.NavigateTo($"/encargos/detailencargo?EncargoID={creado.Id}");
+        }
+        catch (ApiException ex) when (ex.StatusCode == 409) //7.4 del flujo
+        {
+            encargoState.GuardarMensajeStockInsuficiente(
+                "No hay material suficiente para completar el encargo. Modifica las piezas o los materiales seleccionados.");
+
+            Navigation.NavigateTo("/encargos/listpiezas3dparaencargar");
         }
         catch (ApiException)
         {

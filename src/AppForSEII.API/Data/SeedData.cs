@@ -206,6 +206,38 @@ namespace AppForSEII.API.Data;
             {
                 dbContext.Materiales.Add(new Material("PETG Resistente", 0.08m, 3000m));
             }
+            //UC1_4 Y 5
+            if (dbContext.Materiales.FirstOrDefault(m => m.Nombre == "PETG Negro") == null)
+            {
+                dbContext.Materiales.Add(new Material("PETG Negro", 0.08m, 0m));
+            }
+
+            if (dbContext.Materiales.FirstOrDefault(m => m.Nombre == "PLA Blanco") == null)
+            {
+                dbContext.Materiales.Add(new Material("PLA Blanco", 0.05m, 3000m));
+            }
+
+            if (dbContext.Materiales.FirstOrDefault(m => m.Nombre == "PLA Gris") == null)
+            {
+                dbContext.Materiales.Add(new Material("PLA Gris", 0.05m, 0m));
+            }
+
+            if (dbContext.Materiales.FirstOrDefault(m => m.Nombre == "PETG Transparente") == null)
+            {
+                dbContext.Materiales.Add(new Material("PETG Transparente", 0.08m, 0m));
+            }
+            //
+            // Materiales para el cambio manual de material
+
+            if (dbContext.Materiales.FirstOrDefault(m => m.Nombre == "PETG Azul") == null)
+            {
+                dbContext.Materiales.Add(new Material("PETG Azul", 0.08m, 3000m));
+            }
+
+            if (dbContext.Materiales.FirstOrDefault(m => m.Nombre == "PLA Marfil") == null)
+            {
+                dbContext.Materiales.Add(new Material("PLA Marfil", 0.05m, 150m));
+            }
 
             dbContext.SaveChanges();
 
@@ -240,6 +272,148 @@ namespace AppForSEII.API.Data;
                     var piezaMaterial = new PiezaMaterial { Pieza3D = pieza, Material = petg };
                     dbContext.PiezaMaterials.Add(piezaMaterial);
                 }
+            }
+
+                //añadido para UC1_4 y UC1_5 hasta linea 335
+                var soporteMovil = dbContext.Piezas3D
+                    .FirstOrDefault(p => p.Nombre == "Soporte para móvil");
+
+                if (soporteMovil == null)
+                {
+                    soporteMovil = new Pieza3D(
+                        "Soporte para móvil",
+                        "Soporte de sobremesa para colocar dispositivos móviles",
+                        80.0,
+                        10,
+                        CategoriaPieza.HerramientasYAccesorios
+                    );
+
+                    dbContext.Piezas3D.Add(soporteMovil);
+                }
+
+                var organizadorCables = dbContext.Piezas3D
+                    .FirstOrDefault(p => p.Nombre == "Organizador de cables");
+
+                if (organizadorCables == null)
+                {
+                    organizadorCables = new Pieza3D(
+                        "Organizador de cables",
+                        "Organizador para mantener ordenados los cables",
+                        80.0,
+                        10,
+                        CategoriaPieza.HerramientasYAccesorios
+                    );
+
+                    dbContext.Piezas3D.Add(organizadorCables);
+                }
+
+                dbContext.SaveChanges();
+
+                //recuperar los materiales
+                var petgNegro = dbContext.Materiales.FirstOrDefault(m => m.Nombre == "PETG Negro");
+                var plaBlanco = dbContext.Materiales.FirstOrDefault(m => m.Nombre == "PLA Blanco");
+
+                var plaGris = dbContext.Materiales.FirstOrDefault(m => m.Nombre == "PLA Gris");
+                var petgTransparente = dbContext.Materiales.FirstOrDefault(m => m.Nombre == "PETG Transparente");
+
+                // Soporte para movil: PETG Negro (sin stock) y PLA Blanco (disponible)
+                if (petgNegro != null &&
+                    !dbContext.PiezaMaterials.Any(pm =>
+                        pm.Pieza3DId == soporteMovil.Id && pm.MaterialId == petgNegro.Id))
+                {
+                    dbContext.PiezaMaterials.Add(new PiezaMaterial(soporteMovil, petgNegro));
+                }
+
+                if (plaBlanco != null &&
+                    !dbContext.PiezaMaterials.Any(pm =>
+                        pm.Pieza3DId == soporteMovil.Id && pm.MaterialId == plaBlanco.Id))
+                {
+                    dbContext.PiezaMaterials.Add(new PiezaMaterial(soporteMovil, plaBlanco));
+                }
+
+                // Organizador de cables: ambos materiales sin stock
+                if (plaGris != null &&
+                    !dbContext.PiezaMaterials.Any(pm =>
+                        pm.Pieza3DId == organizadorCables.Id && pm.MaterialId == plaGris.Id))
+                {
+                    dbContext.PiezaMaterials.Add(new PiezaMaterial(organizadorCables, plaGris));
+                }
+
+                if (petgTransparente != null &&
+                    !dbContext.PiezaMaterials.Any(pm =>
+                        pm.Pieza3DId == organizadorCables.Id && pm.MaterialId == petgTransparente.Id))
+                {
+                    dbContext.PiezaMaterials.Add(new PiezaMaterial(organizadorCables, petgTransparente));
+                }
+                // fin añadido para UC1_4 y UC1_5
+                //añadido para UC1_18 Y 19
+            // Pieza para probar el cambio manual de material
+            var portalapices = dbContext.Piezas3D
+                .FirstOrDefault(p => p.Nombre == "Portalápices");
+
+            if (portalapices == null)
+            {
+                portalapices = new Pieza3D(
+                    "Portalápices",
+                    "Portalápices compacto para escritorio",
+                    80.0,
+                    10,
+                    CategoriaPieza.HerramientasYAccesorios
+                );
+
+                dbContext.Piezas3D.Add(portalapices);
+            }
+
+            dbContext.SaveChanges();
+
+            var petgAzul = dbContext.Materiales
+                .FirstOrDefault(m => m.Nombre == "PETG Azul");
+
+            var plaMarfil = dbContext.Materiales
+                .FirstOrDefault(m => m.Nombre == "PLA Marfil");
+
+            if (plaMarfil != null) //para test 19
+            {
+                plaMarfil.StockGramos = 150m;
+            }
+
+            // PETG Azul será el material por defecto
+            if (petgAzul != null &&
+                !dbContext.PiezaMaterials.Any(pm =>
+                    pm.Pieza3DId == portalapices.Id && pm.MaterialId == petgAzul.Id))
+            {
+                dbContext.PiezaMaterials.Add(new PiezaMaterial(portalapices, petgAzul));
+            }
+
+            // PLA Marfil será el material alternativo
+            if (plaMarfil != null &&
+                !dbContext.PiezaMaterials.Any(pm =>
+                    pm.Pieza3DId == portalapices.Id && pm.MaterialId == plaMarfil.Id))
+            {
+                dbContext.PiezaMaterials.Add(new PiezaMaterial(portalapices, plaMarfil));
+            }
+
+            dbContext.SaveChanges();
+            var soporteAuriculares = dbContext.Piezas3D
+                .FirstOrDefault(p => p.Nombre == "Soporte Auriculares");
+
+            var figuraDragon = dbContext.Piezas3D
+                .FirstOrDefault(p => p.Nombre == "Figura Dragon");
+
+            if (soporteAuriculares != null)
+                soporteAuriculares.Cantidad = 15;
+
+            if (figuraDragon != null)
+                figuraDragon.Cantidad = 10;
+
+            if (soporteAuriculares != null && //para test 19 que sea compatible con PLA Marfil
+                plaMarfil != null &&
+                !dbContext.PiezaMaterials.Any(pm =>
+                    pm.Pieza3DId == soporteAuriculares.Id &&
+                    pm.MaterialId == plaMarfil.Id))
+            {
+                dbContext.PiezaMaterials.Add(
+                    new PiezaMaterial(soporteAuriculares, plaMarfil));
             }
 
             dbContext.SaveChanges();
