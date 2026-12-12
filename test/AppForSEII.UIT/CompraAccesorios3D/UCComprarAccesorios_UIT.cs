@@ -220,6 +220,8 @@ namespace AppForSEII.UIT.CompraAccesorios {
             listAccesorios.SeleccionarAccesorios(new List<int> { accesorio1Id });
             listAccesorios.FinalizarCompra();
             createCompra.CambiarCantidad(accesorio1Id, 2);
+            //esperamos a que la interfaz recalcule el subtotal y el total
+            System.Threading.Thread.Sleep(500);
 
             //Assert
             Assert.True(createCompra.CheckSubtotal(accesorio1Id, subtotal), "El subtotal no es el esperado");

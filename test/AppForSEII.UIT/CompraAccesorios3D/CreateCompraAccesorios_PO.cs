@@ -28,10 +28,18 @@ namespace AppForSEII.UIT.CompraAccesorios {
         public void CambiarCantidad(int accesorioId, int cantidad) {
             By cantidadBy = By.Id($"cantidad_{accesorioId}");
             WaitForBeingVisible(cantidadBy);
-            IWebElement input = _driver.FindElement(cantidadBy);
-            //seleccionamos el número que hay, escribimos el nuevo y pulsamos Tab para que se actualice
-            input.SendKeys(Keys.Control + "a");
-            input.SendKeys(cantidad.ToString() + Keys.Tab);
+            //Blazor puede volver a pintar la fila mientras escribimos: si el elemento queda obsoleto, lo buscamos de nuevo
+            for (int intento = 0; intento < 3; intento++) {
+                try {
+                    IWebElement input = _driver.FindElement(cantidadBy);
+                    //seleccionamos el número que hay, escribimos el nuevo y pulsamos Tab para que se actualice
+                    input.SendKeys(Keys.Control + "a");
+                    input.SendKeys(cantidad.ToString() + Keys.Tab);
+                    break;
+                } catch (StaleElementReferenceException) {
+                    System.Threading.Thread.Sleep(500);
+                }
+            }
             System.Threading.Thread.Sleep(1000);
         }
 
@@ -55,15 +63,41 @@ namespace AppForSEII.UIT.CompraAccesorios {
 
         // el subtotal es la última columna de la fila
         public bool CheckSubtotal(int accesorioId, string subtotalEsperado) {
-            return Normalizar(_driver.FindElement(By.Id($"LineaCompra_{accesorioId}")).Text).EndsWith(subtotalEsperado);
+            string real = Normalizar(LeerTexto(By.Id($"LineaCompra_{accesorioId}")));
+            bool ok = real.EndsWith(subtotalEsperado);
+            if (!ok) _output.WriteLine($"[Create] Subtotal: se esperaba que acabara en '{subtotalEsperado}' y la fila dice '{real}'");
+            return ok;
         }
 
         public bool CheckPrecioTotal(string precioTotalEsperado) {
-            return Normalizar(_driver.FindElement(By.Id("PrecioTotal")).Text).Contains(precioTotalEsperado);
+            string real = Normalizar(LeerTexto(By.Id("PrecioTotal")));
+            bool ok = real.Contains(precioTotalEsperado);
+            if (!ok) _output.WriteLine($"[Create] PrecioTotal: se esperaba '{precioTotalEsperado}' y se ve '{real}'");
+            return ok;
         }
 
         public bool CheckValidationError(string errorEsperado) {
-            return _driver.PageSource.Contains(errorEsperado);
+            //la validación de Blazor puede tardar un instante en pintarse: esperamos hasta 5 s
+            for (int i = 0; i < 10; i++) {
+                if (_driver.PageSource.Contains(errorEsperado)) return true;
+                System.Threading.Thread.Sleep(500);
+            }
+            _output.WriteLine($"[Create] No aparece '{errorEsperado}'. Mensajes de validación en pantalla: " +
+                string.Join(" | ", _driver.FindElements(By.CssSelector(".validation-message, .validation-errors li"))
+                    .Select(e => e.Text)));
+            return false;
+        }
+
+        // lee el texto de un elemento; si Blazor lo repinta mientras tanto, lo busca otra vez
+        private string LeerTexto(By by) {
+            for (int intento = 0; intento < 3; intento++) {
+                try {
+                    return _driver.FindElement(by).Text;
+                } catch (StaleElementReferenceException) {
+                    System.Threading.Thread.Sleep(500);
+                }
+            }
+            return _driver.FindElement(by).Text;
         }
 
         // la página formatea con "F2" (15.00 o 15,00 según la cultura): comparamos siempre con punto
