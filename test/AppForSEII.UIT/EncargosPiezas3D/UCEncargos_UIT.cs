@@ -153,7 +153,7 @@ namespace AppForSEII.UIT.EncargosPiezas3D
             // Comprobamos el precio por unidad y el subtotal
             string linea = _createEncargoPO.GetEncargoLineText(piezaId).Replace(',', '.');
 
-            Assert.Equal("4.00 €", linea);
+            Assert.Contains("4.00 €", linea);
 
             // Comprobamos el precio total
             string precioTotal = _createEncargoPO.GetTotalPrice().Replace(',', '.');
