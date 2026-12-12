@@ -9,27 +9,28 @@ namespace AppForSEII.UIT.CompraAccesorios {
         }
 
         //datos de la base de datos de pruebas (SeedData.SeedAccesorios)
+        //la aplicación fuerza la cultura española: los precios se escriben con coma ("5,99 €")
         private const int accesorio1Id = 1;
         private const string accesorio1Nombre = "Boquilla Latón 0.4mm";
-        private const string accesorio1Precio = "5.99";
+        private const string accesorio1Precio = "5,99";
 
         private const int accesorio2Id = 2;
         private const string accesorio2Nombre = "Base Vidrio Templado";
-        private const string accesorio2Precio = "20.00";
+        private const string accesorio2Precio = "20,00";
 
         private const int accesorio3Id = 3;
         private const string accesorio3Nombre = "Kit Limpieza Boquillas";
         private const string accesorio3Categoria = "Kits de limpieza";
         private const string accesorio3Compat = "Universal";
         private const string accesorio3Disponible = "15";
-        private const string accesorio3Precio = "12.50";
+        private const string accesorio3Precio = "12,50";
 
         private const int accesorio4Id = 4;
         private const string accesorio4Nombre = "Espátula Metálica";
         private const string accesorio4Categoria = "Herramientas";
         private const string accesorio4Compat = "Universal";
         private const string accesorio4Disponible = "25";
-        private const string accesorio4Precio = "7.50";
+        private const string accesorio4Precio = "7,50";
 
         //este accesorio no se compra en ningún test: su stock (8) no cambia entre ejecuciones
         private const int accesorio5Id = 5;
@@ -38,7 +39,7 @@ namespace AppForSEII.UIT.CompraAccesorios {
         private const string accesorio5Compat = "Bowden 1.75mm";
         private const string accesorio5Disponible = "8";
         private const int accesorio5Stock = 8;
-        private const string accesorio5Precio = "14.99";
+        private const string accesorio5Precio = "14,99";
 
         // datos del cliente
         private const string nombre = "Elena";
@@ -212,15 +213,15 @@ namespace AppForSEII.UIT.CompraAccesorios {
         public void UC4_16_AF5_CambiarCantidad() {
             //Arrange
             var createCompra = new CreateCompraAccesorios_PO(_driver, _output);
-            var subtotal = (2 * decimal.Parse(accesorio1Precio, System.Globalization.CultureInfo.InvariantCulture))
-                .ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + " €";
+            var es = new System.Globalization.CultureInfo("es-ES");
+            var subtotal = (2 * decimal.Parse(accesorio1Precio, es)).ToString("F2", es) + " €";
 
             //Act
             InitialStepsForComprarAccesorios_UIT();
             listAccesorios.SeleccionarAccesorios(new List<int> { accesorio1Id });
             listAccesorios.FinalizarCompra();
+            System.Threading.Thread.Sleep(500);
             createCompra.CambiarCantidad(accesorio1Id, 2);
-            //esperamos a que la interfaz recalcule el subtotal y el total
             System.Threading.Thread.Sleep(500);
 
             //Assert
@@ -234,7 +235,7 @@ namespace AppForSEII.UIT.CompraAccesorios {
         public void UC4_17_AF5_CambiarCantidadVariosAccesorios() {
             //Arrange
             var createCompra = new CreateCompraAccesorios_PO(_driver, _output);
-            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var inv = new System.Globalization.CultureInfo("es-ES");
             var sub1 = 2 * decimal.Parse(accesorio1Precio, inv);
             var sub2 = 3 * decimal.Parse(accesorio2Precio, inv);
 
@@ -242,8 +243,11 @@ namespace AppForSEII.UIT.CompraAccesorios {
             InitialStepsForComprarAccesorios_UIT();
             listAccesorios.SeleccionarAccesorios(new List<int> { accesorio1Id, accesorio2Id });
             listAccesorios.FinalizarCompra();
+            System.Threading.Thread.Sleep(500);
             createCompra.CambiarCantidad(accesorio1Id, 2);
+            System.Threading.Thread.Sleep(500);
             createCompra.CambiarCantidad(accesorio2Id, 3);
+            System.Threading.Thread.Sleep(500);
 
             //Assert
             Assert.True(createCompra.CheckSubtotal(accesorio1Id, sub1.ToString("F2", inv) + " €"), "El subtotal del accesorio 1 no es el esperado");

@@ -63,14 +63,14 @@ namespace AppForSEII.UIT.CompraAccesorios {
 
         // el subtotal es la última columna de la fila
         public bool CheckSubtotal(int accesorioId, string subtotalEsperado) {
-            string real = Normalizar(LeerTexto(By.Id($"LineaCompra_{accesorioId}")));
+            string real = LeerTexto(By.Id($"LineaCompra_{accesorioId}"));
             bool ok = real.EndsWith(subtotalEsperado);
             if (!ok) _output.WriteLine($"[Create] Subtotal: se esperaba que acabara en '{subtotalEsperado}' y la fila dice '{real}'");
             return ok;
         }
 
         public bool CheckPrecioTotal(string precioTotalEsperado) {
-            string real = Normalizar(LeerTexto(By.Id("PrecioTotal")));
+            string real = LeerTexto(By.Id("PrecioTotal"));
             bool ok = real.Contains(precioTotalEsperado);
             if (!ok) _output.WriteLine($"[Create] PrecioTotal: se esperaba '{precioTotalEsperado}' y se ve '{real}'");
             return ok;
@@ -100,7 +100,5 @@ namespace AppForSEII.UIT.CompraAccesorios {
             return _driver.FindElement(by).Text;
         }
 
-        // la página formatea con "F2" (15.00 o 15,00 según la cultura): comparamos siempre con punto
-        private static string Normalizar(string texto) => texto.Replace(',', '.');
     }
 }
