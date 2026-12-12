@@ -101,8 +101,8 @@ namespace AppForSEII.API.Migrations
                     Modelo = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Tipo = table.Column<int>(type: "int", nullable: false),
                     Descripcion = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    PrecioKilovatioHora = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    PrecioReserva = table.Column<decimal>(type: "decimal(18,2)", nullable: false)
+                    PrecioKilovatioHora = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    PrecioReserva = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -147,7 +147,7 @@ namespace AppForSEII.API.Migrations
                     Nombre = table.Column<string>(type: "nvarchar(25)", maxLength: 25, nullable: false),
                     Descripcion = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     PesoGramos = table.Column<double>(type: "float", nullable: false),
-                    PrecioEstimado = table.Column<decimal>(type: "decimal(5,2)", precision: 5, scale: 2, nullable: false),
+                    Cantidad = table.Column<int>(type: "int", nullable: false),
                     Categoria = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
@@ -322,7 +322,7 @@ namespace AppForSEII.API.Migrations
                     NombreCliente = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     ApellidosCliente = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     DireccionFacturacion = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    PrecioTotal = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    PrecioTotal = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     MetodoPago = table.Column<int>(type: "int", nullable: false),
                     ClienteId = table.Column<string>(type: "nvarchar(450)", nullable: true)
                 },
@@ -451,7 +451,7 @@ namespace AppForSEII.API.Migrations
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     TiempoReserva = table.Column<int>(type: "int", nullable: false),
-                    PrecioSubtotal = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    PrecioSubtotal = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     Impresora3DId = table.Column<int>(type: "int", nullable: false),
                     ReservaImpresoraId = table.Column<int>(type: "int", nullable: true)
                 },
