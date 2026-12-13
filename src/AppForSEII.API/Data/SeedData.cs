@@ -241,7 +241,7 @@ namespace AppForSEII.API.Data;
             }
 
             dbContext.SaveChanges();
-        }
+        } 
         public static void SeedImpresora3D(ApplicationDbContext dbContext)
     {
         if (dbContext.Impresoras3Ds.FirstOrDefault(m => m.Nombre == "crusa") == null)
