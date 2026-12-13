@@ -1,0 +1,1 @@
+DELETE FROM [dbo].[Impresoras3Ds];

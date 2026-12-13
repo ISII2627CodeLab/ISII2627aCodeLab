@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 using AppForSEII.API.Controllers;
 using AppForSEII.API.DTOs.ApplicationUserDTOs.Impresoras3DDTOs;
 using AppForSEII.API.Models;
-using System.Net;
 
 namespace AppForSEII.UT.ReservaControllerTest
 {
@@ -15,10 +14,7 @@ namespace AppForSEII.UT.ReservaControllerTest
 
         public ReservarControllerTest()
         {
-            // 1. Creamos la Impresora3D base usando tipos explícitos según el modelo
             _impresora3D = new Impresora3D("Prusa MK4", "MK4", TipoImpresora.Filamento, "Impresora de hilo rápido", 0.20m, 5.0m);
-
-            // 2. Añadimos la impresora y un cliente a la base de datos de pruebas SQLite
             var cliente = new Cliente("1", "Juan", "Pérez", "juan.perez@uclm.es", "Calle Mayor 1");
 
             _context.Impresoras3Ds.Add(_impresora3D);
@@ -34,10 +30,7 @@ namespace AppForSEII.UT.ReservaControllerTest
             var mock = new Mock<ILogger<ReservaController>>();
             ILogger<ReservaController> logger = mock.Object;
 
-            // Creamos el DTO de la línea de reserva
             var lineaCreateDto = new LineaReservaDTO(_impresora3D.Id, TiempoReserva.UnaHora);
-
-            // Creamos el DTO de la cabecera de la reserva
             var reservaCreateDto = new ReservaDTO(
                 "Juan",
                 "Pérez",
@@ -46,9 +39,8 @@ namespace AppForSEII.UT.ReservaControllerTest
                 new List<LineaReservaDTO> { lineaCreateDto }
             );
 
-            decimal subtotal = 5.0m * 1; // factorTiempo = 0 + 1 = 1 -> 5.0 * 1 = 5.0
+            decimal subtotal = 5.0m * 1; // factorTiempo = (int)UnaHora + 1 = 1
 
-            // Preparamos los DTOs de líneas esperados usando LineaReservaDTO unificado
             var lineaExpected = new LineaReservaDTO(
                 _impresora3D.Id,
                 "Prusa MK4",
@@ -61,9 +53,21 @@ namespace AppForSEII.UT.ReservaControllerTest
                 subtotal
             );
 
+            var controller = new ReservaController(_context, logger);
+
+            // Act
+            var result = await controller.CreateReserva(reservaCreateDto);
+
+            // Assert
+            var createdResult = Assert.IsType<CreatedAtActionResult>(result.Result);
+            var actualDetails = Assert.IsType<ReservaDetailDTO>(createdResult.Value);
+
+            // La fecha la asigna el modelo (DateTime.Now), por eso se toma de la reserva guardada
+            var fechaReservaReal = _context.ReservaImpresoras.First().FechaReserva;
+
             var expectedDetails = new ReservaDetailDTO(
                 1,
-                DateTime.Today,
+                fechaReservaReal,
                 "Juan",
                 "Pérez",
                 "Calle Mayor 1",
@@ -72,21 +76,7 @@ namespace AppForSEII.UT.ReservaControllerTest
                 new List<LineaReservaDTO> { lineaExpected }
             );
 
-            var controller = new ReservaController(_context, logger);
-
-            // Act
-            var result = await controller.CreateReserva(reservaCreateDto);
-
-            // Assert - Usamos .Result para acceder al CreatedAtActionResult envuelto en el ActionResult<T>
-            var createdResult = Assert.IsType<CreatedAtActionResult>(result.Result);
-            var actualDetails = Assert.IsType<ReservaDetailDTO>(createdResult.Value);
-
-            Assert.Equal(expectedDetails.NombreCliente, actualDetails.NombreCliente);
-            Assert.Equal(expectedDetails.ApellidosCliente, actualDetails.ApellidosCliente);
-            Assert.Equal(expectedDetails.DireccionFacturacion, actualDetails.DireccionFacturacion);
-            Assert.Equal(expectedDetails.PrecioTotal, actualDetails.PrecioTotal);
-            Assert.Equal(expectedDetails.MetodoPago, actualDetails.MetodoPago);
-            Assert.Equal(expectedDetails.LineasReserva, actualDetails.LineasReserva);
+            Assert.Equal(expectedDetails, actualDetails);
         }
 
         [Fact]
@@ -110,7 +100,7 @@ namespace AppForSEII.UT.ReservaControllerTest
             // Act
             var result = await controller.CreateReserva(reservaCreateDto);
 
-            // Assert - Usamos .Result para acceder al BadRequestObjectResult
+            // Assert
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result.Result);
             var errorMessage = Assert.IsType<string>(badRequestResult.Value);
             Assert.Equal("La reserva debe contener al menos una impresora.", errorMessage);
@@ -138,7 +128,7 @@ namespace AppForSEII.UT.ReservaControllerTest
             // Act
             var result = await controller.CreateReserva(reservaCreateDto);
 
-            // Assert - Usamos .Result para acceder al BadRequestObjectResult
+            // Assert
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result.Result);
             var errorMessage = Assert.IsType<string>(badRequestResult.Value);
             Assert.Equal("La impresora con ID 999 no existe.", errorMessage);
@@ -146,7 +136,7 @@ namespace AppForSEII.UT.ReservaControllerTest
 
         [Fact]
         [Trait("LevelTesting", "Unit Testing")]
-        public async Task CreateReserva_Error_NombreCorto_test()
+        public async Task CreateReserva_ClienteNotFound_Error_test()
         {
             // Arrange
             var mock = new Mock<ILogger<ReservaController>>();
@@ -171,5 +161,5 @@ namespace AppForSEII.UT.ReservaControllerTest
             var errorMessage = Assert.IsType<string>(badRequestResult.Value);
             Assert.Equal("El cliente no existe.", errorMessage);
         }
-    } 
+    }
 }

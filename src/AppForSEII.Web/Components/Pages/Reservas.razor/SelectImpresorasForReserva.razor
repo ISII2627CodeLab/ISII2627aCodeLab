@@ -41,9 +41,7 @@
     @* 2. Aviso de error (Flujo Alternativo 2.1 y sin coincidencias) *@
     @if (!string.IsNullOrWhiteSpace(mensajeError))
     {
-        <div class="alert alert-danger" role="alert" id="ErrorsShown">
-            @mensajeError
-        </div>
+        <div id="ErrorsShown" class="alert alert-danger" role="alert">@mensajeError</div>
     }
 
     <div class="row">
@@ -55,7 +53,7 @@
             }
             else if (!impresoras.Any())
             {
-                <div class="alert alert-warning" role="alert" id="ErrorsShown">
+                <div class="alert alert-warning" role="alert" id="EmptyImpresorasWarning">
                     No hay impresoras disponibles para los criterios seleccionados.
                 </div>
             }
@@ -161,10 +159,51 @@
     private string? tipoSeleccionado;
     private string? mensajeError;
     private ICollection<SelectImpresora3DDTO>? impresoras;
+    private List<SelectImpresora3DDTO> seleccionadas = new();
 
     protected override async Task OnInitializedAsync()
     {
-        await BuscarImpresoras();
+        // AF 7.4: recoger el mensaje que dejó CreateReservas antes de redirigir aquí
+        var mensajePendiente = reservaState.MensajeError;
+        reservaState.MensajeError = null;
+
+        // Al volver desde "Seguir añadiendo" se recupera la selección ya guardada en la reserva,
+        // para que el panel y el botón "Reservar Impresoras" reflejen lo que ya se ha elegido.
+        seleccionadas = reservaState.Reserva.LineasReserva
+            .Select(l => new SelectImpresora3DDTO
+            {
+                Id = l.Impresora3DId,
+                Nombre = l.NombreImpresora,
+                Modelo = l.Modelo,
+                Tipo = Enum.TryParse<TipoImpresora>(l.Tipo, out var tipoLinea) ? tipoLinea : default,
+                Descripcion = l.Descripcion,
+                PrecioKilovatioHora = l.PrecioKWh,
+                PrecioReserva = l.PrecioReserva
+            })
+            .ToList();
+
+        await BuscarImpresoras(); // aquí mensajeError se pone a null
+
+        // Quitar del carrito las impresoras que ya no existen (solo si la consulta fue correcta)
+        if (mensajeError == null && impresoras != null)
+        {
+            var idsExistentes = impresoras.Select(i => i.Id).ToHashSet();
+
+            foreach (var linea in reservaState.Reserva.LineasReserva
+                         .Where(l => !idsExistentes.Contains(l.Impresora3DId))
+                         .ToList())
+            {
+                reservaState.RemoveLineaReserva(linea);
+            }
+
+            seleccionadas.RemoveAll(s => !idsExistentes.Contains(s.Id));
+        }
+
+        // Debe asignarse DESPUÉS de BuscarImpresoras, que empieza con mensajeError = null
+        if (!string.IsNullOrWhiteSpace(mensajePendiente))
+        {
+            mensajeError = mensajePendiente;
+        }
     }
 
     private async Task BuscarImpresoras()
@@ -199,12 +238,18 @@
         if (!EstaSeleccionada(imp))
         {
             reservaState.AddImpresoraToReserva(imp);
+            if (!seleccionadas.Any(s => s.Id == imp.Id))
+            {
+                seleccionadas.Add(imp);
+            }
         }
     }
 
     private void QuitarImpresora(SelectImpresora3DDTO imp)
     {
-        var linea = reservaState.Reserva.LineasReserva.FirstOrDefault(l => l.Impresora3DId == imp.Id || l.NombreImpresora == imp.Nombre);
+        seleccionadas.RemoveAll(x => x.Id == imp.Id);
+
+        var linea = reservaState.Reserva.LineasReserva.FirstOrDefault(l => l.Impresora3DId == imp.Id);
         if (linea != null)
         {
             reservaState.RemoveLineaReserva(linea);
@@ -213,14 +258,15 @@
 
     private void QuitarLinea(LineaReservaDTO linea)
     {
+        seleccionadas.RemoveAll(x => x.Id == linea.Impresora3DId);
         reservaState.RemoveLineaReserva(linea);
     }
 
     private void IrAReservar()
     {
-        if (reservaState.Reserva.LineasReserva.Any())
+        if (seleccionadas.Any() || reservaState.Reserva.LineasReserva.Any())
         {
             Navigation.NavigateTo("/reservas/createreservas");
         }
     }
-} 
+}

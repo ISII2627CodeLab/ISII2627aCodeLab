@@ -11,13 +11,10 @@
 
 @if (!string.IsNullOrEmpty(errorMessage))
 {
-    <div class="alert alert-danger" role="alert" id="ErrorsShown">
+    <div id="ErrorsShown" class="alert alert-danger" role="alert">
         @errorMessage
     </div>
-    <button type="button"
-            class="btn btn-secondary"
-            @onclick="VolverAlInicio"
-            id="volverInicioButton">
+    <button id="btnVolverSeleccion" type="button" class="btn btn-secondary" @onclick="VolverAlInicio">
         Volver a seleccionar impresoras
     </button>
 }
@@ -27,32 +24,32 @@ else if (reserva == null)
 }
 else
 {
-    <div class="card mb-4">
+    <div id="DetalleReservaCard" class="card mb-4">
         <div class="card-body">
             <div class="row mb-2">
-                <div class="col-md-4" id="NombreApellidos">
+                <div id="DetailCliente" class="col-md-4">
                     <strong>Cliente:</strong> @reserva.NombreCliente @reserva.ApellidosCliente
                 </div>
-                <div class="col-md-4" id="FechaReserva">
+                <div id="DetailFechaReserva" class="col-md-4">
                     <strong>Fecha de reserva:</strong> @reserva.FechaReserva.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
                 </div>
-                <div class="col-md-4" id="MetodoPago">
+                <div id="DetailMetodoPago" class="col-md-4">
                     <strong>Método de pago:</strong> @reserva.MetodoPago
                 </div>
             </div>
             <div class="row">
-                <div class="col-md-8" id="DireccionFacturacion">
+                <div id="DetailDireccionFacturacion" class="col-md-8">
                     <strong>Dirección de facturación:</strong> @reserva.DireccionFacturacion
                 </div>
-                <div class="col-md-4" id="PrecioTotal">
-                    <strong>Precio total:</strong> @reserva.PrecioTotal.ToString("0.00") €
+                <div id="DetailPrecioTotal" class="col-md-4">
+                    <strong>Precio total:</strong> @reserva.PrecioTotal.ToString("C")
                 </div>
             </div>
         </div>
     </div>
 
     <h5>Impresoras reservadas</h5>
-    <table class="table table-striped" id="TableOfReservedImpresoras">
+    <table id="TableOfLineasReservaDetalle" class="table table-striped">
         <thead>
             <tr>
                 <th>Impresora</th>
@@ -82,10 +79,7 @@ else
     </table>
 
     <div class="mt-3">
-        <button type="button"
-                class="btn btn-primary"
-                @onclick="VolverAlInicio"
-                id="nuevaReservaButton">
+        <button id="btnNuevaReserva" type="button" class="btn btn-primary" @onclick="VolverAlInicio">
             Nueva reserva de impresoras
         </button>
     </div>

@@ -29,7 +29,7 @@ namespace AppForSEII.UIT.Shared
                 //set url of your web page 
                 return "http://localhost:5174/";
             }
-        }
+        } 
 
         public UC_UIT(ITestOutputHelper output) {
 
