@@ -236,6 +236,31 @@ namespace AppForSEII.UIT.EncargosPiezas3D
             return _driver.FindElement(linea).Text;
         }
 
+        public string[] GetEncargoLineData(int piezaId)
+        {
+            By linea = By.Id($"LineaData_{piezaId}");
+
+            WaitForBeingVisible(linea);
+
+            var columnas = _driver.FindElement(linea)
+                .FindElements(By.TagName("td"));
+
+            var material = new SelectElement(
+                columnas[2].FindElement(By.TagName("select")))
+                .SelectedOption.Text.Trim();
+
+            return new[]
+            {
+                columnas[0].Text.Trim(),
+                columnas[1].Text.Trim(),
+                material,
+                columnas[3].Text.Trim(),
+                columnas[4].Text.Trim(),
+                columnas[5].Text.Trim(),
+                columnas[6].Text.Trim()
+            };
+        }
+
         public void SelectMaterial(int piezaId, string materialNombre)
         {
             By selector = By.Id($"Material_{piezaId}");

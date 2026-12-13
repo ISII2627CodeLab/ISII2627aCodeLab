@@ -175,7 +175,9 @@ namespace AppForSEII.UT.EncargosControllerTest
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
             var problemDetails = Assert.IsType<ValidationProblemDetails>(badRequestResult.Value);
             Assert.True(problemDetails.Errors.ContainsKey("LineasEncargo"));
-            Assert.Contains("Debe incluir al menos una pieza para ser impresa.", problemDetails.Errors["LineasEncargo"]);
+            Assert.Equal(
+                new[] { "Debe incluir al menos una pieza para ser impresa." },
+                problemDetails.Errors["LineasEncargo"]);
         }
 
         [Fact]
@@ -208,7 +210,9 @@ namespace AppForSEII.UT.EncargosControllerTest
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
             var problemDetails = Assert.IsType<ValidationProblemDetails>(badRequestResult.Value);
             Assert.True(problemDetails.Errors.ContainsKey("LineasEncargo"));
-            Assert.Contains("La pieza o el material seleccionado no existen.", problemDetails.Errors["LineasEncargo"]);
+            Assert.Equal(
+                new[] { "La pieza o el material seleccionado no existen." },
+                problemDetails.Errors["LineasEncargo"]);
                     
         }
 
@@ -241,7 +245,9 @@ namespace AppForSEII.UT.EncargosControllerTest
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
             var problemDetails = Assert.IsType<ValidationProblemDetails>(badRequestResult.Value);
             Assert.True(problemDetails.Errors.ContainsKey("Cliente"));
-            Assert.Contains("El cliente especificado no existe.", problemDetails.Errors["Cliente"]);
+            Assert.Equal(
+                new[] { "El cliente especificado no existe." },
+                problemDetails.Errors["Cliente"]);
         }
 
         [Fact]
@@ -276,7 +282,9 @@ namespace AppForSEII.UT.EncargosControllerTest
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
             var problemDetails = Assert.IsType<ValidationProblemDetails>(badRequestResult.Value);
             Assert.True(problemDetails.Errors.ContainsKey("LineasEncargo"));
-            Assert.Contains("El material no es válido para la pieza.", problemDetails.Errors["LineasEncargo"]);
+            Assert.Equal(
+                new[] { "El material no es válido para la pieza." },
+                problemDetails.Errors["LineasEncargo"]);
         }
     }
 }
