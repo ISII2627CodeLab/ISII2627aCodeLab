@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using AppForSEII.API.Models;
 
 namespace AppForSEII.API.DTOs.ApplicationUserDTOs.Impresoras3DDTOs
@@ -14,7 +15,8 @@ namespace AppForSEII.API.DTOs.ApplicationUserDTOs.Impresoras3DDTOs
             Tipo = string.Empty;
             Descripcion = string.Empty;
         }
- 
+
+        [JsonConstructor]
         public LineaReservaDTO(
             int impresora3DId,
             string nombreImpresora,

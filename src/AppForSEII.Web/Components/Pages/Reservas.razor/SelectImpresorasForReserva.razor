@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
 @inject IAppForSEIIAPIClient apiservice
+@inject ReservaStateContainer reservaState
 @inject NavigationManager Navigation
 
 <PageTitle>Reservar impresoras</PageTitle>
@@ -33,7 +34,7 @@
     @* 2. Aviso de error (Flujo Alternativo 2.1) *@
     @if (!string.IsNullOrWhiteSpace(mensajeError))
     {
-        <div class="alert alert-danger" role="alert">@mensajeError</div>
+        <div id="ErrorsShown" class="alert alert-danger" role="alert">@mensajeError</div>
     }
 
     <div class="row">
@@ -140,7 +141,47 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await BuscarImpresoras();
+        // AF 7.4: recoger el mensaje que dejó CreateReservas antes de redirigir aquí
+        var mensajePendiente = reservaState.MensajeError;
+        reservaState.MensajeError = null;
+
+        // Al volver desde "Seguir añadiendo" se recupera la selección ya guardada en la reserva,
+        // para que el panel y el botón "Reservar Impresoras" reflejen lo que ya se ha elegido.
+        seleccionadas = reservaState.Reserva.LineasReserva
+            .Select(l => new SelectImpresora3DDTO
+            {
+                Id = l.Impresora3DId,
+                Nombre = l.NombreImpresora,
+                Modelo = l.Modelo,
+                Tipo = Enum.TryParse<TipoImpresora>(l.Tipo, out var tipoLinea) ? tipoLinea : default,
+                Descripcion = l.Descripcion,
+                PrecioKilovatioHora = l.PrecioKWh,
+                PrecioReserva = l.PrecioReserva
+            })
+            .ToList();
+
+        await BuscarImpresoras(); // aquí mensajeError se pone a null
+
+        // Quitar del carrito las impresoras que ya no existen (solo si la consulta fue correcta)
+        if (mensajeError == null && impresoras != null)
+        {
+            var idsExistentes = impresoras.Select(i => i.Id).ToHashSet();
+
+            foreach (var linea in reservaState.Reserva.LineasReserva
+                         .Where(l => !idsExistentes.Contains(l.Impresora3DId))
+                         .ToList())
+            {
+                reservaState.RemoveLineaReserva(linea);
+            }
+
+            seleccionadas.RemoveAll(s => !idsExistentes.Contains(s.Id));
+        }
+
+        // Debe asignarse DESPUÉS de BuscarImpresoras, que empieza con mensajeError = null
+        if (!string.IsNullOrWhiteSpace(mensajePendiente))
+        {
+            mensajeError = mensajePendiente;
+        }
     }
 
     private async Task BuscarImpresoras()
@@ -169,18 +210,26 @@
         {
             seleccionadas.Add(imp);
         }
+
+        reservaState.AddImpresoraToReserva(imp);
     }
 
     private void QuitarImpresora(SelectImpresora3DDTO imp)
     {
         seleccionadas.RemoveAll(x => x.Id == imp.Id);
-    }
 
-    private void IrAReservar() 
-    {
-        if (seleccionadas.Any())
+        var linea = reservaState.Reserva.LineasReserva.FirstOrDefault(l => l.Impresora3DId == imp.Id);
+        if (linea != null)
         {
-            Navigation.NavigateTo("/reservas/createreserva");
+            reservaState.RemoveLineaReserva(linea);
         }
     }
-}  
+
+    private void IrAReservar()
+    {
+        if (seleccionadas.Any() || reservaState.Reserva.LineasReserva.Any())
+        {
+            Navigation.NavigateTo("/reservas/createreservas");
+        }
+    }
+}

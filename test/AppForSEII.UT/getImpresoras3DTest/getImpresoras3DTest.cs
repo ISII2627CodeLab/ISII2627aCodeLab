@@ -2,13 +2,12 @@ using Xunit;
 using Moq;
 using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Mvc;
-using AppForMovies.API.Controllers;
+using AppForSEII.API.Controllers;
 using AppForSEII.API.Data;
 using AppForSEII.API.DTOs.ApplicationUserDTOs.Impresora3DDTOs;
 using AppForSEII.API.Models;
-using System.Net;
 
-namespace AppForSEII.UT.Impresora3DControllerTest
+namespace AppForSEII.UT.getImpresoras3DTest
 {
     public class getImpresoras3DTest : AppForSEII4SqliteUT
     {
@@ -17,7 +16,7 @@ namespace AppForSEII.UT.Impresora3DControllerTest
 
         public getImpresoras3DTest()
         {
-            // Arrange: Insertamos impresoras de prueba en la base de datos SQLite en memoria
+            // Insertamos impresoras de prueba en la base de datos SQLite en memoria
             _impresora1 = new Impresora3D("Prusa MK4", "MK4", TipoImpresora.Filamento, "Impresora de hilo rápido", 0.20m, 5.0m);
             _impresora2 = new Impresora3D("Bambu Lab X1", "X1C", TipoImpresora.Polimero, "Impresora cerrada avanzada", 0.25m, 8.0m);
 
@@ -34,13 +33,16 @@ namespace AppForSEII.UT.Impresora3DControllerTest
             var mock = new Mock<ILogger<getImpresoras3D>>();
             var controller = new getImpresoras3D(_context, mock.Object);
 
+            // Las entidades devueltas son las mismas instancias que gestiona el contexto
+            var expectedImpresoras = new List<Impresora3D> { _impresora1, _impresora2 };
+
             // Act
             var result = await controller.GetImpresoras();
 
             // Assert
             var okResult = Assert.IsType<OkObjectResult>(result);
             var impresoras = Assert.IsType<List<Impresora3D>>(okResult.Value);
-            Assert.Equal(2, impresoras.Count);
+            Assert.Equal(expectedImpresoras, impresoras);
         }
 
         [Fact]
@@ -64,7 +66,7 @@ namespace AppForSEII.UT.Impresora3DControllerTest
                 )
             };
 
-            // Act - Probamos con filtro por nombre y tipo
+            // Act - filtro por nombre y tipo
             var result = await controller.GetImpresorasForRental("Prusa", TipoImpresora.Filamento);
 
             // Assert
@@ -104,7 +106,7 @@ namespace AppForSEII.UT.Impresora3DControllerTest
                 )
             };
 
-            // Act - Llamamos sin filtros (null) para cubrir las ramas del Where
+            // Act - sin filtros (null) para cubrir las ramas del Where
             var result = await controller.GetImpresorasForRental(null, null);
 
             // Assert
@@ -113,4 +115,4 @@ namespace AppForSEII.UT.Impresora3DControllerTest
             Assert.Equal(expectedImpresoras, impresorasDto);
         }
     }
-} 
+}

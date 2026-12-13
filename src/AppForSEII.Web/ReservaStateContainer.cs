@@ -9,6 +9,9 @@ public class ReservaStateContainer
         LineasReserva = new List<LineaReservaDTO>()
     };
 
+    // Mensaje que una página deja para que lo muestre la siguiente (p. ej. AF 7.4)
+    public string? MensajeError { get; set; }
+
     public double PrecioTotal => Reserva.LineasReserva.Sum(l => l.PrecioSubtotal);
 
     public void AddImpresoraToReserva(SelectImpresora3DDTO impresora, TiempoReserva tiempo = TiempoReserva.UnaHora)

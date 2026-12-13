@@ -14,8 +14,10 @@ namespace AppForSEII.UT.ReservaDetailsControllerTest
 
         public ReservaDetailsControllerTest()
         {
-            // Insertamos los datos necesarios en la BD de prueba
+            // Primero se guarda la impresora para disponer de su Id real
             _impresora = new Impresora3D("Prusa MK4", "MK4", TipoImpresora.Filamento, "Impresora rápida", 0.20m, 5.0m);
+            _context.Impresoras3Ds.Add(_impresora);
+            _context.SaveChanges();
 
             var reserva = new ReservaImpresora(
                 "Juan",
@@ -24,14 +26,8 @@ namespace AppForSEII.UT.ReservaDetailsControllerTest
                 10.0m,
                 MetodoPago.TarjetaCredito
             );
+            reserva.LineaReservas.Add(new LineaReserva(TiempoReserva.DosHoras, 10.0m, _impresora.Id));
 
-            var lineaReserva = new LineaReserva(TiempoReserva.DosHoras, 10.0m, _impresora.Id)
-            {
-                Impresora3D = _impresora
-            };
-            reserva.LineaReservas = new List<LineaReserva> { lineaReserva };
-
-            _context.Impresoras3Ds.Add(_impresora);
             _context.ReservaImpresoras.Add(reserva);
             _context.SaveChanges();
         }
@@ -56,7 +52,7 @@ namespace AppForSEII.UT.ReservaDetailsControllerTest
                 10.0m
             );
 
-            // Obtenemos la fecha real de la reserva insertada para que coincida perfectamente
+            // La fecha la asigna el modelo (DateTime.Now), por eso se toma de la reserva guardada
             var fechaReservaReal = _context.ReservaImpresoras.First().FechaReserva;
 
             var expectedDetails = new ReservaDetailDTO(
@@ -79,11 +75,7 @@ namespace AppForSEII.UT.ReservaDetailsControllerTest
             var okResult = Assert.IsType<OkObjectResult>(result.Result);
             var actualDetails = Assert.IsType<ReservaDetailDTO>(okResult.Value);
 
-            Assert.Equal(expectedDetails.Id, actualDetails.Id);
-            Assert.Equal(expectedDetails.NombreCliente, actualDetails.NombreCliente);
-            Assert.Equal(expectedDetails.ApellidosCliente, actualDetails.ApellidosCliente);
-            Assert.Equal(expectedDetails.PrecioTotal, actualDetails.PrecioTotal);
-            Assert.Equal(expectedDetails.LineasReserva, actualDetails.LineasReserva);
+            Assert.Equal(expectedDetails, actualDetails);
         }
 
         [Fact]
@@ -103,4 +95,4 @@ namespace AppForSEII.UT.ReservaDetailsControllerTest
             Assert.IsType<NotFoundResult>(result.Result);
         }
     }
-} 
+}

@@ -7,7 +7,7 @@ using AppForSEII.API.DTOs.ApplicationUserDTOs.Impresoras3DDTOs;
 
 namespace AppForSEII.API.Controllers
 {
-    [Route("api/[controller]")] 
+    [Route("api/[controller]")]
     [ApiController]
     public class ReservaController : ControllerBase
     {
@@ -37,15 +37,16 @@ namespace AppForSEII.API.Controllers
                 return NotFound();
             }
 
+            // La impresora siempre se carga con el Include y es obligatoria (FK requerida)
             var lineasDTO = reserva.LineaReservas.Select(le => new LineaReservaDTO(
                 le.Impresora3DId,
-                le.Impresora3D != null ? le.Impresora3D.Nombre : string.Empty,
-                le.Impresora3D != null ? le.Impresora3D.Modelo : string.Empty,
-                le.Impresora3D != null ? le.Impresora3D.Tipo.ToString() : string.Empty,
-                le.Impresora3D != null ? le.Impresora3D.Descripcion : string.Empty,
+                le.Impresora3D!.Nombre,
+                le.Impresora3D!.Modelo,
+                le.Impresora3D!.Tipo.ToString(),
+                le.Impresora3D!.Descripcion,
                 le.TiempoReserva,
-                le.Impresora3D != null ? le.Impresora3D.PrecioKilovatioHora : 0,
-                le.Impresora3D != null ? le.Impresora3D.PrecioReserva : 0,
+                le.Impresora3D!.PrecioKilovatioHora,
+                le.Impresora3D!.PrecioReserva,
                 le.PrecioSubtotal
             )).ToList();
 
@@ -80,20 +81,13 @@ namespace AppForSEII.API.Controllers
                 return BadRequest("El cliente no existe.");
             }
 
-            // Flujo alternativo: Lista vacía de líneas de reserva
-            if (reservaDTO.LineasReserva == null || !reservaDTO.LineasReserva.Any())
+            // Flujo alternativo: lista vacía de líneas de reserva
+            if (!reservaDTO.LineasReserva.Any())
             {
                 _logger.LogError($"{DateTime.Now} Exception: No se han incluido líneas de reserva.");
                 return BadRequest("La reserva debe contener al menos una impresora.");
             }
 
-            //ejercicio2
-            if (string.IsNullOrEmpty(reservaDTO.NombreCliente) || reservaDTO.NombreCliente.Length < 3)
-            {
-                _logger.LogError($"{DateTime.Now} Exception: El nombre tiene menos de 3 caracteres.");
-                return BadRequest("¡Error! El nombre debe tener al menos 3 caracteres");
-            }
- 
             decimal precioTotal = 0;
             var lineasReservaEntidad = new List<LineaReserva>();
 
