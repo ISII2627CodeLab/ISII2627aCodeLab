@@ -150,10 +150,17 @@ namespace AppForSEII.UIT.EncargosPiezas3D
                     new[] { "Soporte para móvil", "Herramientas y Accesorios", "PLA Blanco", "80", "1" }
                 }));
 
-            // Comprobamos el precio por unidad y el subtotal
-            string linea = _createEncargoPO.GetEncargoLineText(piezaId).Replace(',', '.');
-
-            Assert.Contains("4.00 €", linea);
+            Assert.Equal(new[]
+            {
+                "Soporte para móvil",
+                "Herramientas y Accesorios",
+                "PLA Blanco",
+                "80",
+                "1",
+                "4,00 €",
+                "4,00 €"
+            },
+            _createEncargoPO.GetEncargoLineData(piezaId));
 
             // Comprobamos el precio total
             string precioTotal = _createEncargoPO.GetTotalPrice().Replace(',', '.');
@@ -398,36 +405,42 @@ namespace AppForSEII.UIT.EncargosPiezas3D
 
             Assert.True(_listPiezasPO.CheckPiezaEnCarrito(piezaId));
 
-            // Accedemos al formulario
+            //accede al formulario
             _listPiezasPO.FinalizarEncargo();
 
-            // Comprobamos el material y precio iniciales
-            string lineaInicial = _createEncargoPO
-                .GetEncargoLineText(piezaId)
-                .Replace(',', '.');
+            //comprobamos el material y precio iniciales
+            Assert.Equal(new[]
+            {
+                "Portalápices",
+                "Herramientas y Accesorios",
+                "PETG Azul",
+                "80",
+                "1",
+                "6,40 €",
+                "6,40 €"
+            },
+            _createEncargoPO.GetEncargoLineData(piezaId));
 
-            Assert.Contains("PETG Azul", lineaInicial);
-            Assert.Contains("6.40 €", lineaInicial);
-
-            Assert.Contains(
-                "6.40 €",
-                _createEncargoPO.GetTotalPrice().Replace(',', '.'));
+            Assert.Equal("6,40 €", _createEncargoPO.GetTotalPrice());
 
             // Cambiamos a PLA Marfil
             _createEncargoPO.SelectMaterial(piezaId, "PLA Marfil");
 
             // Comprobamos el material y precio actualizados
-            string lineaActualizada = _createEncargoPO
-                .GetEncargoLineText(piezaId)
-                .Replace(',', '.');
+            Assert.Equal(new[]
+            {
+                "Portalápices",
+                "Herramientas y Accesorios",
+                "PLA Marfil",
+                "80",
+                "1",
+                "4,00 €",
+                "4,00 €"
+            },
+            _createEncargoPO.GetEncargoLineData(piezaId));
 
-            Assert.Contains("PLA Marfil", lineaActualizada);
-            Assert.Contains("4.00 €", lineaActualizada);
-
-            // Comprobamos que también se actualiza el precio total
-            Assert.Contains(
-                "4.00 €",
-                _createEncargoPO.GetTotalPrice().Replace(',', '.'));
+            // Comprobamos que tambien se actualice el precio total
+            Assert.Equal("4,00 €", _createEncargoPO.GetTotalPrice());
         }
 
         [Fact]
@@ -471,7 +484,8 @@ namespace AppForSEII.UIT.EncargosPiezas3D
             string mensaje = _driver.FindElement(
                 By.Id("NoMaterialDisponible")).Text;
 
-            Assert.Contains("No hay material suficiente", mensaje);
+            Assert.Equal(
+            "No hay material suficiente para completar el encargo. Modifica las piezas o los materiales seleccionados.",mensaje);
 
             // Ambas piezas deben seguir en el carrito.
             Assert.True(_listPiezasPO.CheckPiezaEnCarrito(idPortalapices));
