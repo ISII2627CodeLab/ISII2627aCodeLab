@@ -6,36 +6,6 @@ using AppForSEII.API.Models;
 
 namespace AppForSEII.API.DTOs.AccesorioDTO;
 
-public class LineaCompraAccesorioCreateDTO
-{
-    public int AccesorioId { get; set; }
-
-    [Range(1, int.MaxValue, ErrorMessage = "La cantidad debe ser mayor o igual a 1.")]
-    public int Cantidad { get; set; }
-
-    public LineaCompraAccesorioCreateDTO()
-    {
-    }
-
-    public LineaCompraAccesorioCreateDTO(int accesorioId, int cantidad)
-    {
-        AccesorioId = accesorioId;
-        Cantidad = cantidad;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is LineaCompraAccesorioCreateDTO dTO &&
-               AccesorioId == dTO.AccesorioId &&
-               Cantidad == dTO.Cantidad;
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(AccesorioId, Cantidad);
-    }
-}
-
 public class CompraAccesorioCreateDTO
 {
     [Required]
@@ -59,7 +29,7 @@ public class CompraAccesorioCreateDTO
     [Required]
     public string ClienteId { get; set; } = string.Empty;
 
-    public IList<LineaCompraAccesorioCreateDTO> LineasCompra { get; set; } = new List<LineaCompraAccesorioCreateDTO>();
+    public IList<LineaCompraAccesorioDTO> LineasCompra { get; set; } = new List<LineaCompraAccesorioDTO>();
 
     public CompraAccesorioCreateDTO()
     {
@@ -72,7 +42,7 @@ public class CompraAccesorioCreateDTO
         string numeroTelefono,
         MetodoPago metodoPago,
         string clienteId,
-        IList<LineaCompraAccesorioCreateDTO> lineasCompra)
+        IList<LineaCompraAccesorioDTO> lineasCompra)
     {
         NombreCliente = nombreCliente;
         ApellidosCliente = apellidosCliente;
@@ -92,7 +62,8 @@ public class CompraAccesorioCreateDTO
                NumeroTelefono == dTO.NumeroTelefono &&
                MetodoPago == dTO.MetodoPago &&
                ClienteId == dTO.ClienteId &&
-               Enumerable.SequenceEqual(LineasCompra, dTO.LineasCompra);
+               ((LineasCompra == null && dTO.LineasCompra == null) ||
+                (LineasCompra != null && dTO.LineasCompra != null && Enumerable.SequenceEqual(LineasCompra, dTO.LineasCompra)));
     }
 
     public override int GetHashCode()

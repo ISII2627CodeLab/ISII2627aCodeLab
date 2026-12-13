@@ -9,6 +9,12 @@
 @* 1. Header *@
 <PageTitle>Encargar Piezas 3D</PageTitle>
 <h3>Piezas 3D disponibles para encargar</h3>
+@if (!string.IsNullOrEmpty(mensajeMaterial))
+{
+    <div class="alert alert-warning" id="NoMaterialDisponible">
+        @mensajeMaterial
+    </div>
+}
 
 @* 2. Filters *@
 <div class="row mb-3">
@@ -27,7 +33,7 @@
         </select>
     </div>
     <div class="col-md-4 d-flex align-items-end">
-        <button class="btn btn-primary w-100" @onclick="SearchPiezas">Buscar piezas</button>
+        <button class="btn btn-primary w-100" id="SearchPiezas" @onclick="SearchPiezas">Buscar piezas</button>
     </div>
 </div>
 
@@ -44,7 +50,7 @@
         }
         else if (!piezas.Any())
         {
-            <p>No se encontraron piezas disponibles con esos criterios.</p>
+            <p id="NoPiezasEncontradas">No se encontraron piezas disponibles con esos criterios.</p>
         }
         else
         {
@@ -53,21 +59,24 @@
                     <tr>
                         <th>Nombre</th>
                         <th>Categoría</th>
-                        <th>Peso (g)</th>
                         <th>Cantidad</th>
+                        <th>Material por defecto</th>
+                        <th>Peso (g)</th>
                         <th>Acción</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var pieza in piezas)
                     {
-                        <tr>
+                        <tr id="@($"PiezaRow_{pieza.Nombre.Replace(" ", "_")}")"
+                            data-pieza-id="@pieza.Id"> <!-- para usar el by.id -->
                             <td>@pieza.Nombre</td>
-                            <td>@pieza.Categoria</td>
-                            <td>@pieza.PesoGramos</td>
+                            <td>@GetCategoriaNombre(pieza.Categoria)</td>
                             <td>@pieza.Cantidad</td>
+                            <td>@pieza.MaterialNombre</td>
+                            <td>@pieza.PesoGramos</td>
                             <td>
-                                <button class="btn btn-success btn-sm" @onclick="() => AñadirPieza(pieza)">
+                                <button class="btn btn-success btn-sm" id="AddPieza_@pieza.Id" @onclick="() => AñadirPieza(pieza)">
                                     Añadir
                                 </button>
                             </td>
@@ -94,15 +103,23 @@
                     <ul class="list-group mb-3">
                         @foreach (var linea in encargoState.Encargo.LineasEncargo)
                         {
-                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <li class="list-group-item d-flex justify-content-between align-items-center" id="CartPieza_@linea.Pieza3DId">
                                 <div>
                                     <strong>@linea.NombrePieza</strong><br />
                                     <small>Cant: @linea.Cantidad</small>
                                 </div>
-                                <button class="btn btn-danger btn-sm" @onclick="() => EliminarLinea(linea)">X</button>
+                                <button class="btn btn-danger btn-sm" id="RemovePieza_@linea.Pieza3DId" @onclick="() => EliminarLinea(linea)">X</button>
                             </li>
                         }
                     </ul>
+                    <div class="border-top pt-3 mt-3 d-flex justify-content-between align-items-center"> <!--total debajo de las piezas seleccionadas-->
+                        <strong>Precio total</strong>
+                        <strong id="CartTotalPrice">
+                            @(encargoState.Encargo.LineasEncargo
+                                .Sum(linea => linea.Subtotal)
+                                .ToString("F2")) €
+                        </strong>
+                    </div>
                 }
             </div>
         </div>
@@ -111,7 +128,7 @@
 
 @* 4. Actions *@
 <div class="mt-4">
-    <button class="btn btn-primary btn-lg" @onclick="FinalizarEncargo" disabled="@(!encargoState.Encargo.LineasEncargo.Any())">
+    <button class="btn btn-primary btn-lg" id="FinalizarEncargo" @onclick="FinalizarEncargo" disabled="@(!encargoState.Encargo.LineasEncargo.Any())">
         Finalizar encargo
     </button>
 </div>
@@ -120,28 +137,53 @@
     private ICollection<Pieza3DSelectDTO>? piezas { get; set; } = new List<Pieza3DSelectDTO>();
     private string? nombreFiltro;
     private CategoriaPieza? categoriaFiltro;
+    private string? mensajeMaterial;
 
     protected override async Task OnInitializedAsync()
     {
+        if (!string.IsNullOrEmpty(encargoState.MensajeStockInsuficiente))
+        {
+            mensajeMaterial = encargoState.MensajeStockInsuficiente;
+            encargoState.LimpiarMensajeStockInsuficiente();
+        } //para test 19, si venimos de CreateEncargo y hay stock insuficiente, mostramos el mensaje en ListPiezas3DParaEncargar
         await SearchPiezas();
     }
 
+        private string GetCategoriaNombre(CategoriaPieza categoria)
+        {
+            return categoria switch
+            {
+                CategoriaPieza.Decoracion => "Decoración",
+                CategoriaPieza.MiniaturasYMaquetas => "Miniaturas y Maquetas",
+                CategoriaPieza.Repuestos => "Repuestos",
+                CategoriaPieza.HerramientasYAccesorios => "Herramientas y Accesorios",
+                _ => categoria.ToString()
+            };
+        }
     protected async Task SearchPiezas()
     {
         try
         {
-            piezas = await apiservice.GetPiezas3DAsync(nombreFiltro, categoriaFiltro);
+            piezas = await apiservice.GetPiezas3DAsync(nombreFiltro ?? string.Empty, categoriaFiltro);
         }
         catch (ApiException)
         {
             piezas = new List<Pieza3DSelectDTO>();
         }
-        StateHasChanged();
     }
 
     private void AñadirPieza(Pieza3DSelectDTO pieza)
     {
-        encargoState.AddPiezaToEncargo(pieza);
+        bool añadida = encargoState.AddPiezaToEncargo(pieza);
+
+        if (!añadida)
+        {
+            mensajeMaterial = "No hay ningún material disponible para fabricar esta pieza.";
+        }
+        else
+        {
+            mensajeMaterial = null;
+        }
     }
 
     private void EliminarLinea(LineaEncargoDTO linea)

@@ -16,20 +16,32 @@ else
 {
     <table class="table table-borderless table-sm">
         <tr>
-            <th>Cliente</th>
-            <td id="CustomerName">@encargo.NombreCliente @encargo.ApellidosCliente</td>
+            <th>Nombre</th>
+            <td id="DetailNombreCliente">@encargo.NombreCliente</td>
+        </tr>
+        <tr>
+            <th>Apellidos</th>
+            <td id="DetailApellidosCliente">@encargo.ApellidosCliente</td>
         </tr>
         <tr>
             <th>Dirección de envío</th>
-            <td id="DeliveryAddress">@encargo.DireccionEnvio</td>
+            <td id="DetailDireccionEnvio">@encargo.DireccionEnvio</td>
         </tr>
         <tr>
             <th>Teléfono</th>
-            <td id="PhoneNumber">@encargo.NumeroTelefono</td>
+            <td id="DetailNumeroTelefono">@encargo.NumeroTelefono</td>
         </tr>
         <tr>
             <th>Método de pago</th>
-            <td id="PaymentMethod">@encargo.MetodoPago</td>
+            <td id="DetailMetodoPago">
+                @(encargo.MetodoPago == MetodoPago.TarjetaCredito ? "Tarjeta de crédito" :
+                encargo.MetodoPago == MetodoPago.Paypal ? "PayPal" :
+                encargo.MetodoPago == MetodoPago.Bizum ? "Bizum" : encargo.MetodoPago.ToString())
+            </td>
+        </tr>
+        <tr>
+            <th>Descripción</th>
+            <td id="DetailDescripcion">@encargo.Descripcion</td>
         </tr>
         <tr>
             <th>Fecha del encargo</th>
@@ -47,6 +59,7 @@ else
                 <th scope="col">Cantidad</th>
                 <th scope="col">Precio Unidad</th>
                 <th scope="col">Subtotal</th>
+                <th scope="col">Descripción</th>
             </tr>
         </thead>
         <tbody>
@@ -58,12 +71,13 @@ else
                     <td>@item.Cantidad</td>
                     <td>@item.PrecioUnidad €</td>
                     <td>@item.Subtotal €</td>
+                    <td>@item.Descripcion</td>
                 </tr>
             }
         </tbody>
         <tfoot>
             <tr>
-                <th scope="row" colspan="4" class="text-end">Precio Total</th>
+                <th scope="row" colspan="5" class="text-end">Precio Total</th>
                 <td id="TotalPrice">@encargo.PrecioTotal €</td>
             </tr>
         </tfoot>
