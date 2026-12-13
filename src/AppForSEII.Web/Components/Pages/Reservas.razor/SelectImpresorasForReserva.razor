@@ -53,7 +53,7 @@
             }
             else if (!impresoras.Any())
             {
-                <div class="alert alert-warning" role="alert" id="ErrorsShown">
+                <div class="alert alert-warning" role="alert" id="EmptyImpresorasWarning">
                     No hay impresoras disponibles para los criterios seleccionados.
                 </div>
             }
@@ -159,6 +159,7 @@
     private string? tipoSeleccionado;
     private string? mensajeError;
     private ICollection<SelectImpresora3DDTO>? impresoras;
+    private List<SelectImpresora3DDTO> seleccionadas = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -237,9 +238,11 @@
         if (!EstaSeleccionada(imp))
         {
             reservaState.AddImpresoraToReserva(imp);
+            if (!seleccionadas.Any(s => s.Id == imp.Id))
+            {
+                seleccionadas.Add(imp);
+            }
         }
-
-        reservaState.AddImpresoraToReserva(imp);
     }
 
     private void QuitarImpresora(SelectImpresora3DDTO imp)
@@ -251,6 +254,12 @@
         {
             reservaState.RemoveLineaReserva(linea);
         }
+    }
+
+    private void QuitarLinea(LineaReservaDTO linea)
+    {
+        seleccionadas.RemoveAll(x => x.Id == linea.Impresora3DId);
+        reservaState.RemoveLineaReserva(linea);
     }
 
     private void IrAReservar()
