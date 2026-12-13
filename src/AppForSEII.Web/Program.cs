@@ -81,6 +81,12 @@ builder.Services.AddScoped<ReservaStateContainer>();
 
 builder.Services.AddScoped<EncargoStateContainer>();
 builder.Services.AddScoped<CompraModelo3DStateContainer>();
+builder.Services.AddScoped<CompraAccesoriosStateContainer>();
+//Necesario para que funcione independientemente del idioma del sistema operativo, ya que el sistema de validación de datos de Blazor utiliza la cultura del sistema operativo
+var culture = new System.Globalization.CultureInfo("es-ES");
+System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
+System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

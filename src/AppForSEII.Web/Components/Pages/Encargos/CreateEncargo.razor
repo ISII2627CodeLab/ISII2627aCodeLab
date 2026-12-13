@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using AppForSEII.Web
 @using AppForSEII.Web.Components
+@using AppForSEII.Web.Components.Shared
 
 @inject IAppForSEIIAPIClient apiservice
 @inject EncargoStateContainer encargoState
@@ -59,7 +60,7 @@
             <div class="form-floating mb-3">
                 <InputSelect TValue="MetodoPago?"
                              class="form-select"
-                             @bind-Value="metodoPagoSeleccionado"
+                             @bind-Value="encargoState.MetodoPagoSeleccionado"
                              @bind-Value:after="ClearMetodoPagoError"
                              id="PaymentMethod">
                     <option value="">-- Selecciona un método de pago --</option>
@@ -103,9 +104,34 @@
             <tbody>
                 @foreach (var item in encargo.LineasEncargo)
                 {
+                    var pieza = encargoState.ObtenerPieza(item.Pieza3DId);
                     <tr id="LineaData_@item.Pieza3DId">
                         <td>@item.NombrePieza</td>
-                        <td>@item.MaterialNombre</td>
+                        <td>@(pieza == null ? string.Empty : GetCategoriaNombre(pieza.Categoria))</td>
+                        <td>
+                            @if (pieza != null)
+                            {
+                                <select class="form-select"
+                                        id="Material_@item.Pieza3DId"
+                                        @bind="item.MaterialId"
+                                        @bind:after="() => CambiarMaterial(item.Pieza3DId, item.MaterialId)">
+
+                                    @foreach (var material in pieza.MaterialesCompatibles
+                                        .Where(m => m.StockGramos >= pieza.PesoGramos * item.Cantidad)
+                                        .OrderBy(m => m.PrecioPorGramo))
+                                    {
+                                        <option value="@material.MaterialId">
+                                            @material.Nombre
+                                        </option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                @item.MaterialNombre
+                            }
+                        </td>
+                        <td>@pieza?.PesoGramos</td>
                         <td>@item.Cantidad</td>
                         <td>@item.PrecioUnidad.ToString("F2") €</td>
                         <td>@item.Subtotal.ToString("F2") €</td>
@@ -114,7 +140,7 @@
             </tbody>
             <tfoot>
                 <tr>
-                    <th colspan="4" class="text-end">Precio total</th>
+                    <th colspan="6" class="text-end">Precio total</th>
                     <td id="TotalPrice">@encargo.LineasEncargo.Sum(item => item.Subtotal).ToString("F2") €</td>
                 </tr>
             </tfoot>
@@ -154,7 +180,6 @@
     private EncargoCreateDTO encargo => encargoState.Encargo;
 
     private bool DialogIsOpen;
-    private MetodoPago? metodoPagoSeleccionado;
     private string metodoPagoError = string.Empty;
     private string message = string.Empty;
 
@@ -162,15 +187,37 @@
     {
         metodoPagoError = string.Empty;
     }
-
-    private Task OpenDialog()
+    private void CambiarMaterial(int piezaId, int materialId)
     {
-        if (!metodoPagoSeleccionado.HasValue)
+        if (!encargoState.CambiarMaterial(piezaId, materialId))
+        {
+            message = "El material seleccionado no está disponible para esta pieza.";
+        }
+        else
+        {
+            message = string.Empty;
+        }
+    }
+
+    private string GetCategoriaNombre(CategoriaPieza categoria)
+    {
+        return categoria switch
+        {
+            CategoriaPieza.Decoracion => "Decoración",
+            CategoriaPieza.MiniaturasYMaquetas => "Miniaturas y Maquetas",
+            CategoriaPieza.Repuestos => "Repuestos",
+            CategoriaPieza.HerramientasYAccesorios => "Herramientas y Accesorios",
+            _ => categoria.ToString()
+        };
+    }
+
+    private Task OpenDialog(){
+        if (!encargoState.MetodoPagoSeleccionado.HasValue)
         {
             metodoPagoError = "El método de pago es obligatorio.";
-            return Task.CompletedTask;}
-
-        encargo.MetodoPago = metodoPagoSeleccionado.Value;
+            return Task.CompletedTask;
+        }
+        encargo.MetodoPago = encargoState.MetodoPagoSeleccionado.Value;
         metodoPagoError = string.Empty;
         DialogIsOpen = true;
         return Task.CompletedTask;
@@ -195,6 +242,13 @@
             var creado = await apiservice.CreateEncargoAsync(encargo);
             encargoState.ClearEncargo();
             Navigation.NavigateTo($"/encargos/detailencargo?EncargoID={creado.Id}");
+        }
+        catch (ApiException ex) when (ex.StatusCode == 409) //7.4 del flujo
+        {
+            encargoState.GuardarMensajeStockInsuficiente(
+                "No hay material suficiente para completar el encargo. Modifica las piezas o los materiales seleccionados.");
+
+            Navigation.NavigateTo("/encargos/listpiezas3dparaencargar");
         }
         catch (ApiException)
         {
