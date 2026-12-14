@@ -3,7 +3,7 @@
     <Project Path="src/AppForSEII.API/AppForSEII.API.csproj" />
   </Folder>
   <Folder Name="/src/AppForSEII.web/">
-    <Project Path="src/AppForSEII.WEB/AppForSEII.WEB.csproj" />
+    <Project Path="src/AppForSEII.Web/AppForSEII.Web.csproj" />
   </Folder>
   <Folder Name="/test/" />
   <Folder Name="/test/AppForSEII.UIT/">
