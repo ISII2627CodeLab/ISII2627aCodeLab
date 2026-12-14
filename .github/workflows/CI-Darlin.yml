@@ -8,8 +8,8 @@ on:
     branches: 
       - DarlinJose-ContinuosDelivery
 # for considering only those changes affecting to a specific folder
-    paths:
-      - 'src/AppForMovies.API**'
+    #paths:
+    # - 'src/AppForMovies.API**'
   workflow_dispatch:
   
 jobs:
