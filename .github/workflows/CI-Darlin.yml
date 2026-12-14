@@ -7,9 +7,18 @@ on:
   push:
     branches: 
       - DarlinJose-ContinuosDelivery
+  pull_request:
+    branches:
+      - 'development'
+    # Uncomment the following lines to run this workflow only when files in the 'src/AppForMovies.API' folder are changed
+    #paths:
+    # - 'src/AppForMovies.API/**'
 # for considering only those changes affecting to a specific folder
     #paths:
     # - 'src/AppForMovies.API**'
+    types:
+      - closed
+      
   workflow_dispatch:
   
 jobs:
