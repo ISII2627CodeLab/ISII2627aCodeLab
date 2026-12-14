@@ -11,6 +11,10 @@ on:
 
 jobs:
   build:
+    # This condition ensures that the pipeline ONLY runs if the PR was closed because it was merged.
+    # If the PR was closed without merging (rejected), the job will be skipped.
+    if: github.event.pull_request.merged == true
+    
     runs-on: ubuntu-latest
     permissions:
       contents: read #This is required for actions/checkout
@@ -48,18 +52,19 @@ jobs:
         with:
           name: .net-app
       
-      - name: Login to Azure
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_B4133341EF2347A58A2F0A73065A91CD }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_BB6076DFBAA8490388DAF4B3D4BC8E3C }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_5D3A860841C941159F9BC3C2D1142780 }}
+      #- name: Login to Azure
+      #  uses: azure/login@v2
+      #  with:
+      #    client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_B4133341EF2347A58A2F0A73065A91CD }}
+      #    tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_BB6076DFBAA8490388DAF4B3D4BC8E3C }}
+      #    subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_5D3A860841C941159F9BC3C2D1142780 }}
 
       - name: Deploy to Azure Web App
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
           app-name: 'appforimpresion'
-          slot-name: 'Production'
+          #slot-name: 'Production'
+          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISH_PROFILE_DARLINN }}
           package: .
           
