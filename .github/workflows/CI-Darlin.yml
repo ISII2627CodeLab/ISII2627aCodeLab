@@ -4,12 +4,13 @@
 name: Continous Integration fired when a pull request is done to development
 
 on:
-#  push:
-#    branches: 
-#      - development
+  push:
+    branches: 
+      - DarlinJose-ContinuosDelivery
 # for considering only those changes affecting to a specific folder
-#    paths:
-#      - 'src/AppForMovies.API**'
+    paths:
+      - 'src/AppForMovies.API**'
+      
   pull_request:
     branches: 
        - development
