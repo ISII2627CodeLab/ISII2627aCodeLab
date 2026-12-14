@@ -22,6 +22,30 @@ namespace AppForSEII.UT.ReservaControllerTest
             _context.SaveChanges();
         }
 
+        //ejercicio examen reservarImpreosras3D
+        [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
+        public async Task CreateReserva_DireccionEmpiezaPorCBarra_Error_test()
+        {
+        // Arrange
+        var mock = new Mock<ILogger<ReservaController>>();
+         ILogger<ReservaController> logger = mock.Object;
+
+         var lineaCreateDto = new LineaReservaDTO(_impresora3D.Id, TiempoReserva.UnaHora);
+        var reservaCreateDto = new ReservaDTO("Juan","Pérez","C/ Mayor 5, Albacete",MetodoPago.TarjetaCredito,new List<LineaReservaDTO> { lineaCreateDto }
+        );
+
+        var controller = new ReservaController(_context, logger);
+
+        // Act
+        var result = await controller.CreateReserva(reservaCreateDto);
+
+        // Assert
+        var badRequestResult = Assert.IsType<BadRequestObjectResult>(result.Result);
+        var errorMessage = Assert.IsType<string>(badRequestResult.Value);
+        Assert.Equal("¡Error! La dirección de facturación no puede contener abreviaturas", errorMessage);
+        }
+
         [Fact]
         [Trait("LevelTesting", "Unit Testing")]
         public async Task CreateReserva_Success_test()
@@ -38,6 +62,8 @@ namespace AppForSEII.UT.ReservaControllerTest
                 MetodoPago.TarjetaCredito,
                 new List<LineaReservaDTO> { lineaCreateDto }
             );
+
+            
 
             decimal subtotal = 5.0m * 1; // factorTiempo = (int)UnaHora + 1 = 1
 

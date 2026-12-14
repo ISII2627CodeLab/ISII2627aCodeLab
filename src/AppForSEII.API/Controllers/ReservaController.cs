@@ -81,6 +81,14 @@ namespace AppForSEII.API.Controllers
                 return BadRequest("El cliente no existe.");
             }
 
+            // ejercicio examen reservar impresora 3d
+            
+            if (!string.IsNullOrEmpty(reservaDTO.DireccionFacturacion) && reservaDTO.DireccionFacturacion.StartsWith("C/"))
+                {
+            _logger.LogError($"{DateTime.Now} Exception: La dirección de facturación no puede contener abreviaturas.");
+            return BadRequest("¡Error! La dirección de facturación no puede contener abreviaturas");
+            }
+
             // Flujo alternativo: lista vacía de líneas de reserva
             if (!reservaDTO.LineasReserva.Any())
             {
