@@ -195,6 +195,57 @@ namespace AppForSEII.UIT.ReservaImpresoras3D
             WaitForBeingClickable(_btnReservarImpresoras);
             _driver.FindElement(_btnReservarImpresoras).Click();
         }
+        public void QuitarImpresoraPorNombre(string nombreImpresora)
+        {
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(15));
+
+            wait.Until(driver =>
+            {
+                try
+                {
+                    // Primero intenta quitarla desde la lista de Selección actual
+                    var items = driver.FindElements(By.CssSelector("#SelectedImpresorasList li"));
+                    var item = items.FirstOrDefault(li =>
+                        li.Text.Contains(nombreImpresora, StringComparison.OrdinalIgnoreCase));
+
+                    if (item != null)
+                    {
+                        var btnList = item.FindElements(By.TagName("button"))
+                            .FirstOrDefault(b => b.Displayed && b.Enabled);
+                        if (btnList != null)
+                        {
+                            btnList.Click();
+                            return true;
+                        }
+                    }
+
+                    // si no está en la lista lateral, busca su fila en #TableOfImpresoras y pulsa su botón Quitar
+                    var rows = driver.FindElements(By.CssSelector("#TableOfImpresoras tbody tr"));
+                    var row = rows.FirstOrDefault(r =>
+                        r.Text.Contains(nombreImpresora, StringComparison.OrdinalIgnoreCase));
+
+                    if (row == null)
+                        return false;
+
+                    var button = row.FindElements(By.TagName("button"))
+                        .FirstOrDefault(b => b.Displayed && b.Enabled);
+
+                    if (button == null)
+                        return false;
+
+                    button.Click();
+                    return true;
+                }
+                catch (StaleElementReferenceException)
+                {
+                    return false;
+                }
+                catch (NoSuchElementException)
+                {
+                    return false;
+                }
+            });
+        }
 
         public bool CheckListOfImpresoras(List<string[]> expectedImpresoras)
         {
@@ -269,5 +320,6 @@ namespace AppForSEII.UIT.ReservaImpresoras3D
          return false;
          }
      }
+     
     }
 }

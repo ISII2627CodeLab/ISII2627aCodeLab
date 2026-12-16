@@ -342,5 +342,46 @@ namespace AppForSEII.UIT.ReservaImpresoras3D
 
             Assert.True(_createPO.CheckApiError("El cliente no existe."));
         }
+        //nueva funcion examen
+       [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void TC_18_FiltrarTipoYNombre()
+        {
+            DbHelper.PrepararEstadoTC18();
+            try
+            {
+                InitialStepsForReservarImpresoras();
+
+                // 1 y 2) Filtra por tipo y añade una impresora de las que devuelva
+                _selectPO.SearchImpresoras("", impresora1Tipo);
+                _selectPO.AddImpresoraByName(impresora1Nombre);
+
+                // 3 y 4) Filtra por nombre y añade una nueva impresora distinta a la anterior
+                _selectPO.SearchImpresoras(impresora2Nombre, "");
+                _selectPO.AddImpresoraByName(impresora2Nombre);
+
+                // 5) Pulsa Reservar Impresoras, vuelve a la selección y elimina la primera impresora añadida
+                _selectPO.ClickReservarImpresoras();
+                _createPO.PressModifyImpresoras();
+                _selectPO.QuitarImpresoraPorNombre(impresora1Nombre);
+
+                // 5) Continúa hasta el final del Flujo Básico para realizar la reserva
+                _selectPO.ClickReservarImpresoras();
+                _createPO.FillInReservaInfo(clienteNombre, clienteApellidos, clienteDireccion, "TarjetaCredito");
+                _createPO.PressConfirmarReserva();
+
+                var expectedLines = new List<string[]>
+                {
+                    new string[] { impresora2Nombre, impresora2Modelo, "Resina", "UnaHora", "12,00 €", "12,00 €" }
+                };
+
+                Assert.True(_detailPO.CheckReservaDetail($"{clienteNombre} {clienteApellidos}", clienteDireccion, "TarjetaCredito", "12,00 €"));
+                Assert.True(_detailPO.CheckListOfReservedImpresoras(expectedLines));
+            }
+            finally
+            {
+                DbHelper.RestaurarImpresoras();
+            }
+        }
     }
 }
