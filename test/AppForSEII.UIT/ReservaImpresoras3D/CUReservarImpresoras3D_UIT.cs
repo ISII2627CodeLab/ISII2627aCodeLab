@@ -342,5 +342,39 @@ namespace AppForSEII.UIT.ReservaImpresoras3D
 
             Assert.True(_createPO.CheckApiError("El cliente no existe."));
         }
+        //nueva funcion examen
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void TC_18_FiltrarTipoYNombre()
+        {
+            InitialStepsForReservarImpresoras();
+
+            // 1 y 2 
+            _selectPO.SearchImpresoras("", impresora1Tipo);
+            _selectPO.AddImpresoraByName(impresora1Nombre);
+
+            // 3 y 4
+            _selectPO.AddImpresoraByName(impresora2Nombre);
+
+            // 5 pulsa reservar impresoras y vuelve a la selección 
+            _selectPO.ClickReservarImpresoras();
+            _createPO.PressModifyImpresoras();
+
+            // 5 elimina la primera impresora añadida
+            _selectPO.QuitarImpresoraPorNombre(impresora1Nombre); 
+
+            // 5 continúa hasta el final del Flujo Básico para realizar la reserva
+            _selectPO.ClickReservarImpresoras();
+            _createPO.FillInReservaInfo(clienteNombre, clienteApellidos, clienteDireccion, "TarjetaCredito");
+            _createPO.PressConfirmarReserva();
+
+            var expectedLines = new List<string[]>
+            {
+                new string[] { impresora2Nombre, impresora2Modelo }
+            };
+
+            Assert.True(_detailPO.CheckReservaDetail($"{clienteNombre} {clienteApellidos}", clienteDireccion, "TarjetaCredito", impresora1PrecioReserva));
+            Assert.True(_detailPO.CheckListOfReservedImpresoras(expectedLines));
+        }
     }
 }
