@@ -55,6 +55,17 @@ namespace AppForSEII.UIT.Shared
                 "Impresora 3D de polímero de alta precisión.",
                 30.0m, 15.0m);
         }
+        public static void PrepararEstadoTC18()
+        {
+            using var con = new SqlConnection(ConnectionString);
+            con.Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"DELETE FROM LineasReservas WHERE Impresora3DId IN (SELECT Id FROM Impresoras3Ds);
+                                DELETE FROM Impresoras3Ds;";
+            cmd.ExecuteNonQuery();
+
+            RestaurarImpresoras();
+        }
 
         private static void InsertarSiNoExiste(string nombre, string modelo, int tipo, string descripcion, decimal precioKWh, decimal precioReserva)
         {
