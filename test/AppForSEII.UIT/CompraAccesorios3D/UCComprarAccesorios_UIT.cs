@@ -261,23 +261,23 @@ namespace AppForSEII.UIT.CompraAccesorios {
             var createCompra = new CreateCompraAccesorios_PO(_driver, _output);
             var detailCompra = new DetailCompraAccesorios_PO(_driver, _output);
             var accesoriosEsperados = new List<string[]> {
-                new string[] { accesorio1Nombre, "2", accesorio1Precio + " €", "9.98 €" },
-                new string[] { accesorio4Nombre, "1", accesorio4Precio + " €", accesorio4Precio + " €" }, };
+                new string[] { accesorio4Nombre, "2", accesorio4Precio + " €", "15,00 €" },
+                new string[] { accesorio1Nombre, "1", accesorio1Precio + " €", accesorio1Precio + " €" }, };
 
             //Act
             InitialStepsForComprarAccesorios_UIT();
-            listAccesorios.FiltrarAccesorios("Boquilla", "");
-            listAccesorios.SeleccionarAccesorios(new List<int> { accesorio1Id });
-            listAccesorios.CambiarCantidad(accesorio1Id, 2);
             listAccesorios.FiltrarAccesorios("", "Herramientas");
             listAccesorios.SeleccionarAccesorios(new List<int> { accesorio4Id });
+            listAccesorios.CambiarCantidad(accesorio4Id, 2);
+            listAccesorios.FiltrarAccesorios("Boquilla", "");
+            listAccesorios.SeleccionarAccesorios(new List<int> { accesorio1Id });
             listAccesorios.FinalizarCompra();
             createCompra.RellenarDatosCompra(nombre, apellidos, direccion, telefono, "Tarjeta de crédito");
             createCompra.PulsarConfirmarYPagar();
 
             //Assert
             Assert.True(detailCompra.CheckDetalleCompra(nombre + " " + apellidos, direccion, telefono,
-                "TarjetaCredito", DateTime.Now, "17,48 €"),
+                "TarjetaCredito", DateTime.Now, "20,99 €"),
                 "El detalle de la compra no es el esperado");
             Assert.True(detailCompra.CheckListaAccesoriosComprados(accesoriosEsperados),
                 "Los accesorios comprados no son los esperados");
