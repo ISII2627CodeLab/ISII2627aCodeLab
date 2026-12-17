@@ -18,7 +18,9 @@ namespace AppForSEII.UIT.CompraModelos3D {
 
         public void FiltrarModelos(string filtroNombre, string filtroCategoria) {
             WaitForBeingVisible(_nombreModeloBy);
+            _nombreModelo().Clear();
             _nombreModelo().SendKeys(filtroNombre);
+            _categoriaModelo().Clear();
             _categoriaModelo().SendKeys(filtroCategoria);
             _buscarModelosButton().Click();
             //esperamos 2 segundos a que la tabla se recargue con la respuesta de la API

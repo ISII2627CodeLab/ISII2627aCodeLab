@@ -229,5 +229,37 @@ namespace AppForSEII.UIT.CompraModelos3D {
             //Assert
             Assert.True(createCompra.CheckAvisoLicencia(modelo4Id, avisoEsperado), "No se muestra el aviso de la licencia");
         }
+
+        //EXAMEN
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+
+        public void UC3_examen()
+        {
+            //Arrange
+            var createCompra = new CreateCompraModelo3D_PO(_driver, _output);
+            var detailCompra = new DetailCompraModelo3D_PO(_driver, _output);
+            var modelosEsperados = new List<string[]> {
+                new string[] { modelo2Nombre, modelo2Categoria, modelo2Formato, modelo2Precio + " €" }, };
+
+            //Act
+            InitialStepsForComprarModelos3D_UIT();
+            listModelos.FiltrarModelos("Robot", "");
+            listModelos.SeleccionarModelos(new List<int> { modelo1Id });
+            listModelos.FiltrarModelos("", "Personajes");
+            listModelos.SeleccionarModelos(new List<int> { modelo2Id });
+            listModelos.ComprarModelos();
+            createCompra.RellenarDatosCompra(nombre, apellidos, direccion, "Tarjeta de crédito", "COMPRADO");
+            createCompra.PulsarModificarModelos();
+            listModelos.QuitarModeloDelCarrito(modelo1Id);
+            listModelos.ComprarModelos();
+            createCompra.PulsarConfirmarYPagar();
+
+            //Assert
+            Assert.True(detailCompra.CheckListaModelosComprados(modelosEsperados),
+                "Error: los modelos comprados no son los esperados");
+
+
+        }
     }
 }
