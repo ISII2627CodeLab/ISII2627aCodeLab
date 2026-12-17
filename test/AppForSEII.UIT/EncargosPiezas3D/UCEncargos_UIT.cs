@@ -491,5 +491,89 @@ namespace AppForSEII.UIT.EncargosPiezas3D
             Assert.True(_listPiezasPO.CheckPiezaEnCarrito(idPortalapices));
             Assert.True(_listPiezasPO.CheckPiezaEnCarrito(idSoporteAuriculares));
         }
+
+
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC_EI3D_21_TestExamenFiltrarYBorrar()
+        {
+            //1. filtro por nombre y obtengo Portalapices y compruebo que aparece en la lista de piezas
+            _listPiezasPO.FilterPiezas("Portalápices", "");
+            int portalapicesId = _listPiezasPO.GetPiezaIdByName("Portalápices");
+            Assert.True(_listPiezasPO.CheckListOfPiezas(
+                new List<string[]>
+                {
+                    new[] { "Portalápices", "Herramientas y Accesorios", "10", "PETG Azul", "80" }
+                }));
+            
+            //2. añadir la pieza y compruebo que se haya añadido
+            _listPiezasPO.AddPieza(portalapicesId);
+            Assert.True(_listPiezasPO.CheckPiezaEnCarrito(portalapicesId));
+
+            //3. filtrar por categoria
+            _listPiezasPO.FilterPiezas("", "HerramientasYAccesorios");
+            int soporteId = _listPiezasPO.GetPiezaIdByName("Soporte Auriculares");
+            Assert.True(_listPiezasPO.CheckListOfPiezas(
+            new List<string[]>
+            {
+                new[] { "Organizador de cables", "Herramientas y Accesorios", "10", "PLA Gris", "80" },
+                new[] { "Portalápices", "Herramientas y Accesorios", "10", "PETG Azul", "80" },
+                new[] { "Soporte Auriculares", "Herramientas y Accesorios", "15", "PLA Premium", "150" },
+                new[] { "Soporte para móvil", "Herramientas y Accesorios", "10", "PETG Negro", "80" }
+            }));
+
+            //4. añade Soporte Auriculares por ejemplo y compruebo ambas en cola impresion
+            _listPiezasPO.AddPieza(soporteId);
+            Assert.True(_listPiezasPO.CheckPiezaEnCarrito(soporteId));
+            Assert.True(_listPiezasPO.CheckPiezaEnCarrito(portalapicesId));
+
+            //5. Finaliza, vuelve a seleccion piezas
+            _listPiezasPO.FinalizarEncargo();
+            _createEncargoPO.ModifyPiezas();
+            //borrar la primera (portalapices) y continuar
+            _listPiezasPO.RemovePieza(portalapicesId);
+            _listPiezasPO.FinalizarEncargo();
+
+            //finaliza la compra (rellena, manda encargo, y comprueba en los detalles que todo coincida)
+            _createEncargoPO.FillEncargo(
+                "Peter",
+                "Jackson",
+                "Calle Dulcinea 2",
+                "600123456",
+                "Bizum",
+                "Encargo de prueba UIT");
+
+            _createEncargoPO.SubmitEncargo();
+            _createEncargoPO.ConfirmDialog();
+
+            Assert.True(_detailEncargoPO.CheckCustomerData(
+                "Peter",
+                "Jackson",
+                "Calle Dulcinea 2",
+                "600123456",
+                "Bizum"));
+
+            Assert.Equal(
+                "Encargo de prueba UIT",
+                _detailEncargoPO.GetDescription());
+            
+            Assert.True(_detailEncargoPO.CheckEncargoLines(
+                new List<string[]>
+                {
+                    new[]
+                    {
+                        "Soporte Auriculares",
+                        "PLA Premium",
+                        "1",
+                        "7,5 €",
+                        "7,5 €"
+                    }
+                }));
+
+            Assert.Equal(
+                "7,5 €",
+                _detailEncargoPO.GetTotalPrice());
+
+        }
     }
 }
